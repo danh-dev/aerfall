@@ -9,7 +9,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 1300))
   })
-  await page.goto('http://127.0.0.1:5177/')
+  await page.goto('http://127.0.0.1:5177/?style=tideglass')
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'), null, {
     timeout: 11000,
   })

@@ -1,3 +1,5 @@
+import { makeVesperFX, iris } from './vesperFX'
+import { flutterVertex, vesperShader } from './vesperShader'
 import { waterShader } from './waterShader'
 import { makeTideFX, ocean } from './tideFX'
 import { makeNightFX, violet } from './nightFX'
@@ -10,12 +12,15 @@ const ice = [0x15148d, 0x286aff, 0x72feff],
   fire = [0xab102a, 0xff5b11, 0xffe780],
   gold = [0xb44014, 0xffb330, 0xffffcb]
 const vertex = `
+uniform float phase, heat;
 varying vec2 v; varying vec3 n; varying vec3 localP; varying float seed;
 void main(){
  v=uv;localP=position;vec4 p=vec4(position,1.);vec3 norm=normal;
  seed=.32;
  #ifdef USE_INSTANCING
-  p=instanceMatrix*p;norm=mat3(instanceMatrix)*norm;seed=fract(float(gl_InstanceID)*.75489);
+  seed=fract(float(gl_InstanceID)*.75489);
+  ${flutterVertex}
+  p=instanceMatrix*p;norm=mat3(instanceMatrix)*norm;
  #endif
  n=normalMatrix*norm;
  gl_Position=projectionMatrix*modelViewMatrix*p;
@@ -142,6 +147,7 @@ void main(){
   col+=edge*.9*smoothstep(.81,.97,w);
   a=smoothstep(.04,.39,pigment)*smoothstep(phase-.07,phase+.33,u)*(1.-smoothstep(.98,1.,y));
  ${waterShader}
+ ${vesperShader}
  #else
   float turbulence=noise(vec2(u*14.-clock*4.,y*6.+clock*.81));
   float thin=abs(y-.5);
@@ -734,11 +740,12 @@ export function makeFX(scene, world, hero, pipe) {
     gold,
     glow,
   })
+  const vesperFX = makeVesperFX({ make, put, hero, wave, waveGeo, gem, gold, glow })
   const tideFX = makeTideFX({ make, put, world, hero, wave, waveGeo, gem, gold, glow })
   function update(g, dt) {
     const a = g.action,
       t = a?.t || 0,
-      id = (a?.sword || a?.tide) && a.id !== 'dash' ? null : a?.id,
+      id = (a?.sword || a?.tide || a?.vesper) && a.id !== 'dash' ? null : a?.id,
       sim = g.time
     clock.value = sim
     sfx.forEach((o) => (o.visible = false))
@@ -892,6 +899,7 @@ export function makeFX(scene, world, hero, pipe) {
     }
     if (g.sword) nightFX(g, dt)
     tideFX(g, dt)
+    vesperFX(g)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
   }
@@ -900,20 +908,30 @@ export function makeFX(scene, world, hero, pipe) {
     async warmup(camera, renderer) {
       sfx.forEach((o) => (o.visible = true))
       await renderer.compileAsync(scene, camera)
-      sfx.forEach((o) => (o.visible = false))
+      const instances = sfx.filter((o) => o.isInstancedMesh)
+      const counts = instances.map((o) => o.count)
+      try {
+        instances.forEach((o) => (o.count = 1))
+        pipe.primeEffects()
+      } finally {
+        instances.forEach((o, i) => (o.count = counts[i]))
+        sfx.forEach((o) => (o.visible = false))
+      }
     },
     hit({ a, big, rapid, i }) {
       impactAge = 0
       impactScale = big ? 1.75 : rapid ? 0.34 : 0.73
-      const palette = a.tide
-        ? ocean
-        : a.sword
-          ? violet
-          : a.id === 'r' || a.id === 'f'
-            ? fire
-            : a.id === 'e'
-              ? ice
-              : gold
+      const palette = a.vesper
+        ? iris
+        : a.tide
+          ? ocean
+          : a.sword
+            ? violet
+            : a.id === 'r' || a.id === 'f'
+              ? fire
+              : a.id === 'e'
+                ? ice
+                : gold
       flashLight.position.set(-sin(a.dir) * 0.55, 1.35, -cos(a.dir) * 0.55)
       flashLight.color.set(palette[1])
       burst(impactScale, palette, -sin(a.dir) * 0.44, 1.12, -cos(a.dir) * 0.44)

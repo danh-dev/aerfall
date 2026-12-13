@@ -1,0 +1,440 @@
+lyre
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'An isolated single nylon string pluck on a classical harp, middle C, one very clear resonant warm note with a crisp finger attack, long natural sustained decay, extremely clean dry studio sample.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  3.0s              steps  8                  seed  125611
+   DiT dtype  fp16                cfg  1.0
+       T_lat  33 (3.07s → trimmed to 3.0s)
+
+  [1/5] T5Gemma encode ·································   303 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     5 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 1.5s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1568 ms  (196 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 515 ms
+        decode chunked (chunk=2, ovl=2)  →  458 ms   patches (1, 512, 528)
+  [5/5] Unpatch + write WAV ····························     3 ms
+        audio (2, 132300)   peak 0.364   rms 0.032
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.80 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ████████████············   1.93 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   4.37s wall  →  3.0s audio  →  0.69× realtime   peak RAM  3.80 GB   seed 125611
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/lyre.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+prism
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'One delicate high C bright glass celesta bell note struck once, a clean sweet crystalline chime with a short sparkling decay. Isolated clean sample.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  2.0s              steps  8                  seed  125612
+   DiT dtype  fp16                cfg  1.0
+       T_lat  22 (2.04s → trimmed to 2.0s)
+
+  [1/5] T5Gemma encode ·································   206 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 1.1s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1347 ms  (168 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 457 ms
+        decode un-chunked  →  80 ms   patches (1, 512, 352)
+  [5/5] Unpatch + write WAV ····························     1 ms
+        audio (2, 88200)   peak 0.682   rms 0.032
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.78 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ███████████████·········   2.31 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.29s wall  →  2.0s audio  →  0.61× realtime   peak RAM  3.78 GB   seed 125612
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/prism.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+strum
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'A single very fast ascending harp arpeggio glissando, shimmering nylon strings cascading upward, sparkling stereo reverb trail. Isolated fantasy game spell effect.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  3.0s              steps  8                  seed  125613
+   DiT dtype  fp16                cfg  1.0
+       T_lat  33 (3.07s → trimmed to 3.0s)
+
+  [1/5] T5Gemma encode ·································   160 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.8s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1285 ms  (161 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 450 ms
+        decode chunked (chunk=2, ovl=2)  →  413 ms   patches (1, 512, 528)
+  [5/5] Unpatch + write WAV ····························     2 ms
+        audio (2, 132300)   peak 0.562   rms 0.058
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.80 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ████████████············   1.93 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.19s wall  →  3.0s audio  →  0.94× realtime   peak RAM  3.80 GB   seed 125613
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/strum.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+flutter
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'Short sudden burst of fast fluttering silky butterfly wings flapping very close to the ear, crisp delicate dry paper rustling passing across in stereo and fading away.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  2.0s              steps  8                  seed  125614
+   DiT dtype  fp16                cfg  1.0
+       T_lat  22 (2.04s → trimmed to 2.0s)
+
+  [1/5] T5Gemma encode ·································   159 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.9s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1334 ms  (167 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 504 ms
+        decode un-chunked  →  80 ms   patches (1, 512, 352)
+  [5/5] Unpatch + write WAV ····························     1 ms
+        audio (2, 88200)   peak 0.572   rms 0.028
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.78 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ███████████████·········   2.31 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.01s wall  →  2.0s audio  →  0.67× realtime   peak RAM  3.78 GB   seed 125614
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/flutter.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+whisper
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'A single quick magical swoosh, crisp rushing warm air with a pitched swirling fairy dust sparkle tail. Short punchy stereo game sound effect.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  2.0s              steps  8                  seed  125615
+   DiT dtype  fp16                cfg  1.0
+       T_lat  22 (2.04s → trimmed to 2.0s)
+
+  [1/5] T5Gemma encode ·································   173 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.9s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1360 ms  (170 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 471 ms
+        decode un-chunked  →  80 ms   patches (1, 512, 352)
+  [5/5] Unpatch + write WAV ····························     1 ms
+        audio (2, 88200)   peak 0.414   rms 0.034
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.78 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ███████████████·········   2.31 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   2.99s wall  →  2.0s audio  →  0.67× realtime   peak RAM  3.78 GB   seed 125615
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/whisper.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+snap
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'One crisp short punchy impact of thick amethyst crystal shattering, sharp dry crunch followed by a tiny scattering of glass beads, immediate snappy attack, game sound effect.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  2.0s              steps  8                  seed  125616
+   DiT dtype  fp16                cfg  1.0
+       T_lat  22 (2.04s → trimmed to 2.0s)
+
+  [1/5] T5Gemma encode ·································   159 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.8s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1274 ms  (159 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 459 ms
+        decode un-chunked  →  80 ms   patches (1, 512, 352)
+  [5/5] Unpatch + write WAV ····························     1 ms
+        audio (2, 88200)   peak 0.769   rms 0.020
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.78 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ███████████████·········   2.31 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   2.85s wall  →  2.0s audio  →  0.70× realtime   peak RAM  3.78 GB   seed 125616
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/snap.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+timpani
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'One enormous deep taiko drum hit, big wooden mallet smack with a short warm resonant sub bass body, cinematic isolated studio recording.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  3.0s              steps  8                  seed  125617
+   DiT dtype  fp16                cfg  1.0
+       T_lat  33 (3.07s → trimmed to 3.0s)
+
+  [1/5] T5Gemma encode ·································   161 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.8s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1357 ms  (170 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 498 ms
+        decode chunked (chunk=2, ovl=2)  →  412 ms   patches (1, 512, 528)
+  [5/5] Unpatch + write WAV ····························     1 ms
+        audio (2, 132300)   peak 1.210   rms 0.138
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.80 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ████████████············   1.93 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.25s wall  →  3.0s audio  →  0.92× realtime   peak RAM  3.80 GB   seed 125617
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/timpani.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+halo
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'An enormous slow otherworldly spectral resonance swelling up, bowed glass harmonics, distant angelic tones and a deep warm vibrating orchestral drone fading into silence, stereo cinematic fantasy transition sound design.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  4.0s              steps  8                  seed  125618
+   DiT dtype  fp16                cfg  1.0
+       T_lat  44 (4.09s → trimmed to 4.0s)
+
+  [1/5] T5Gemma encode ·································   163 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.7s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1310 ms  (164 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 480 ms
+        decode un-chunked  →  155 ms   patches (1, 512, 704)
+  [5/5] Unpatch + write WAV ····························     2 ms
+        audio (2, 176400)   peak 0.420   rms 0.072
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.81 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          █████████████████·······   2.69 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   2.88s wall  →  4.0s audio  →  1.39× realtime   peak RAM  3.81 GB   seed 125618
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/halo.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+reverse
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'Quick intense reversed crash cymbal swell with rising pitch, dramatic sucking air crescendo to a hard stop. Cinematic transition sound effect.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  2.0s              steps  8                  seed  125619
+   DiT dtype  fp16                cfg  1.0
+       T_lat  22 (2.04s → trimmed to 2.0s)
+
+  [1/5] T5Gemma encode ·································   197 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     2 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.7s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1299 ms  (162 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 485 ms
+        decode un-chunked  →  79 ms   patches (1, 512, 352)
+  [5/5] Unpatch + write WAV ····························     1 ms
+        audio (2, 88200)   peak 0.731   rms 0.054
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.78 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ███████████████·········   2.31 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   2.82s wall  →  2.0s audio  →  0.71× realtime   peak RAM  3.78 GB   seed 125619
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/reverse.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+coda
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'Massive sudden magical impact, deep cinematic sub bass drop, bright glassy cracking thunder over a giant orchestral drum, lingering shimmering crystalline reverb trail. Single powerful stereo game sound effect.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  4.0s              steps  8                  seed  125620
+   DiT dtype  fp16                cfg  1.0
+       T_lat  44 (4.09s → trimmed to 4.0s)
+
+  [1/5] T5Gemma encode ·································   162 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.7s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1311 ms  (164 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 470 ms
+        decode un-chunked  →  154 ms   patches (1, 512, 704)
+  [5/5] Unpatch + write WAV ····························     2 ms
+        audio (2, 176400)   peak 1.101   rms 0.208
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.81 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          █████████████████·······   2.69 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   2.83s wall  →  4.0s audio  →  1.41× realtime   peak RAM  3.81 GB   seed 125620
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/coda.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+glint
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'Single short upward fairy magic twinkle, a little sparkling crystalline fleck of light pinging high up with delicate rapidly decaying glittering chimes. Clean stereo fantasy game sound effect.'
+  neg prompt  'music, voice, speech, singing, distortion, clipping, background score'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  2.0s              steps  8                  seed  125621
+   DiT dtype  fp16                cfg  1.0
+       T_lat  22 (2.04s → trimmed to 2.0s)
+
+  [1/5] T5Gemma encode ·································   174 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.6s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1304 ms  (163 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 468 ms
+        decode un-chunked  →  80 ms   patches (1, 512, 352)
+  [5/5] Unpatch + write WAV ····························     1 ms
+        audio (2, 88200)   peak 0.583   rms 0.047
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.78 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ███████████████·········   2.31 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   2.71s wall  →  2.0s audio  →  0.74× realtime   peak RAM  3.78 GB   seed 125621
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/glint.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

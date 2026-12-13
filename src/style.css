@@ -210,11 +210,13 @@ nav svg {
   inset: 0;
   border-radius: inherit;
   background: #f9d581;
-  transition: width 0.42s;
+  transform-origin: left;
+  will-change: transform;
+  transition: transform 0.42s;
 }
 .hp b {
   background: linear-gradient(#ff8c6b, #fb4c44);
-  transition: width 0.09s;
+  transition: transform 0.09s;
 }
 .hp:before,
 .hp:after {
@@ -460,7 +462,11 @@ kbd.mouse {
 kbd.mouse.right {
   transform: scaleX(-1);
 }
+.numbers {
+  contain: layout paint;
+}
 .numbers span {
+  will-change: opacity, transform;
   position: absolute;
   animation: fly 0.87s ease-out forwards;
   font: 700 2.2em var(--font);
@@ -892,6 +898,32 @@ label {
   filter: drop-shadow(0 0 0.21em #abfaff80);
 }
 .tide .skill.r:before {
+  box-shadow:
+    0 0 0.56em #ffda85c2,
+    inset 0 0 0.67em #fff4a993;
+}
+.vesper #swap {
+  background: linear-gradient(110deg, #2b1751ee, #834580e8);
+}
+.vesper .skill.q {
+  background: radial-gradient(ellipse at 53% 90%, #a786ff, #5425a4 59%, #221344);
+}
+.vesper .skill.e {
+  background: radial-gradient(ellipse at 53% 90%, #ffbc79, #aa405f 61%, #412046);
+}
+.vesper .skill.f {
+  background: radial-gradient(ellipse at 53% 90%, #fa93df, #892d97 58%, #311653);
+}
+.vesper .skill.r {
+  background: radial-gradient(ellipse at 53% 90%, #ffd58c, #da5bbc 36%, #6d299e 63%, #281550);
+  box-shadow:
+    0 0.18em 0.8em #38165680,
+    0 0 1.4em #e485f688;
+}
+.vesper .skill svg {
+  filter: drop-shadow(0 0 0.21em #ffeece98);
+}
+.vesper .skill.r:before {
   box-shadow:
     0 0 0.56em #ffda85c2,
     inset 0 0 0.67em #fff4a993;

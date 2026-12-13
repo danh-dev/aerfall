@@ -27,7 +27,7 @@ const pipe = pipeline(renderer, scene, effects, camera),
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound()
-const glbs = ['rig', 'dummy', 'island', 'gate', 'nightbloom', 'tideglass']
+const glbs = ['rig', 'dummy', 'island', 'gate', 'nightbloom', 'tideglass', 'vesper']
 const assets = {}
 await Promise.all(
   [...glbs, 'sky', 'stone'].map(async (name) => {
@@ -38,7 +38,7 @@ await Promise.all(
   }),
 )
 const world = makeWorld(scene, assets)
-const hero = makeHero(assets.rig, scene, assets.nightbloom, assets.tideglass)
+const hero = makeHero(assets.rig, scene, assets.nightbloom, assets.tideglass, assets.vesper)
 const dummy = new T.Group(),
   doll = fit(assets.dummy.scene, 2.12),
   dye = paint(doll, 1.14)
@@ -51,11 +51,21 @@ let kick = 0,
   elapsed = 0,
   hitAt = 0
 function dispatch(event, data) {
-  if ((event === 'start' || event === 'end') && (data.sword || data.tide) && data.id === 'r')
+  if (
+    (event === 'start' || event === 'end') &&
+    (data.sword || data.tide || data.vesper) &&
+    data.id === 'r'
+  )
     sfx.focus(event === 'start')
   if (event === 'swap')
     sfx.play(
-      data === 'tideglass' ? 'pearl' : data === 'nightbloom' ? 'draw' : 'chime',
+      data === 'vesper'
+        ? 'lyre'
+        : data === 'tideglass'
+          ? 'pearl'
+          : data === 'nightbloom'
+            ? 'draw'
+            : 'chime',
       0.47,
       data === 'nightbloom' ? 1.17 : 1.61,
     )
@@ -77,6 +87,7 @@ function dispatch(event, data) {
     cam.impact(kick)
     pipe.impact(kick)
     if (!rapid) sfx.thud(big ? 0.85 : 0.52)
+    if (a.vesper) return sfx.vesperHit(data)
     if (a.tide) return sfx.tideHit(data)
     if (a.sword) return sfx.swordHit(data, g.hits)
     sfx.play(
@@ -88,7 +99,7 @@ function dispatch(event, data) {
   }
 }
 const style = new URLSearchParams(location.search).get('style')
-let g = new Combat(dispatch, kits.includes(style) ? style : 'tideglass')
+let g = new Combat(dispatch, kits.includes(style) ? style : 'vesper')
 const state = {
   paused: false,
   lock: false,
@@ -113,7 +124,11 @@ const frame = (dt, draw = true) => {
   if (state.paused) return
   elapsed += dt
   const sim = g.tick(dt, ...input.read())
-  hero.update(g, sim)
+  // An impact can hold the same pose over multiple display frames. Keep
+  // camera recoil and exposure running, reuse the skinned pose, FX buffers
+  // and shadow map until the simulation actually advances.
+  const held = dt > 0 && sim === 0
+  if (!held) hero.update(g, sim)
   kick *= Math.exp(-sim * 6.5)
   dye.flash.value *= Math.exp(-dt * 23)
   const recoil = kick * Math.cos((g.time - hitAt) * 21.5)
@@ -125,11 +140,13 @@ const frame = (dt, draw = true) => {
   )
   dummy.scale.y = g.restore ? 0.83 : 1 - 0.068 * kick
   scene.userData.contact.value.set(g.x, Math.max(0, hero.nodes.Hips.matrixWorld.elements[13] - 1.08), g.z)
-  world(g.time)
+  if (!held) world(g.time)
   cam.update(g, dt, input.lock)
-  fx.update(g, sim)
+  dummy.visible = !cam.lyrePortrait
+  if (!held) fx.update(g, sim)
   pipe.advance(dt)
   if (draw) {
+    renderer.shadowMap.autoUpdate = !held
     pipe.draw(dt, g)
     hud.update(g, camera, state.lock)
   }

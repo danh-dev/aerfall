@@ -1,3 +1,4 @@
+import { vesperMoves } from './vesper.js'
 import { tideMoves } from './tideglass.js'
 import { swordMoves } from './nightbloom.js'
 import { Gait, runSpeed } from './gait.js'
@@ -116,9 +117,9 @@ export const moves = {
     ],
   },
 }
-swordMoves.dash = tideMoves.dash = moves.dash
-export const kits = ['skyweaver', 'nightbloom', 'tideglass']
-const moveSets = [moves, swordMoves, tideMoves]
+vesperMoves.dash = swordMoves.dash = tideMoves.dash = moves.dash
+export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper']
+const moveSets = [moves, swordMoves, tideMoves, vesperMoves]
 export const maxHP = 40000
 export class Combat {
   constructor(emit, kit = 'skyweaver') {
@@ -138,6 +139,9 @@ export class Combat {
   }
   get sword() {
     return this.kit === 'nightbloom'
+  }
+  get vesper() {
+    return this.kit === 'vesper'
   }
   get tide() {
     return this.kit === 'tideglass'
@@ -187,6 +191,7 @@ export class Combat {
       id,
       sword: this.sword,
       tide: this.tide,
+      vesper: this.vesper,
       t: 0,
       dir,
       from: this.yaw,
@@ -243,12 +248,14 @@ export class Combat {
           this.emit('miss', a)
           return
         }
-        const big = a.id === 'r' && (!(a.sword || a.tide) || i === 2),
-          rapid = a.tide
-            ? a.id === 'f' && i < 7
-            : a.sword
-              ? (a.id === 'e' && i < 6) || (a.id === 'f' && i < 3)
-              : a.id === 'f' && i < 6
+        const big = a.id === 'r' && (!(a.sword || a.tide || a.vesper) || i === m.hit.length - 1),
+          rapid = a.vesper
+            ? i < (m.rapidUntil ?? 0)
+            : a.tide
+              ? a.id === 'f' && i < 7
+              : a.sword
+                ? (a.id === 'e' && i < 6) || (a.id === 'f' && i < 3)
+                : a.id === 'f' && i < 6
         const power = Math.round(
           m.power *
             (m.mult?.[i] ?? (i === 6 ? 2.25 : big && i === 0 ? 1.6 : 1)) *

@@ -1,0 +1,32 @@
+{
+  trial: 1,
+  hits: 3,
+  frames: 120,
+  p95: 16.8,
+  max: 33.3,
+  long: [ [ 'a', 324, 33.3 ] ]
+}
+{
+  trial: 2,
+  hits: 3,
+  frames: 120,
+  p95: 16.8,
+  max: 33.4,
+  long: [ [ 'a', 324, 33.4 ] ]
+}
+{
+  trial: 3,
+  hits: 3,
+  frames: 120,
+  p95: 16.7,
+  max: 33.3,
+  long: [ [ 'a', 324, 33.3 ] ]
+}
+{
+  trial: 4,
+  hits: 3,
+  frames: 120,
+  p95: 16.8,
+  max: 33.4,
+  long: [ [ 'a', 324, 33.4 ] ]
+}

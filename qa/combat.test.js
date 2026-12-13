@@ -158,6 +158,8 @@ test('Style request waits for ultimate, preserves cooldowns, can be withdrawn an
   run(g, 1.26)
   assert.ok(!g.sword && g.cd.q > 0)
   g.press('swap')
+  assert.ok(g.vesper && g.cd.r === 0)
+  g.press('swap')
   assert.ok(g.tide && g.cd.r === 0)
   g.press('swap')
   assert.ok(g.sword && g.cd.r > 0 && g.cd.q === 0)
@@ -239,5 +241,71 @@ test('Tideglass ranged combo and style changes retain cooldowns and share dash',
   g.press('dash')
   g.press('swap')
   run(g, 0.49)
+  assert(g.vesper && g.cd.dash > 0)
+  g.press('swap')
   assert(g.tide && g.cd.dash > 0 && g.cd.r > 0)
+})
+
+for (const hz of [30, 60, 144]) {
+  test('Vesper casts, notes and hits at ' + hz + ' Hz', () => {
+    for (const [id, count] of Object.entries({ a: 1, b: 1, c: 1, q: 3, e: 6, f: 5, r: 4 })) {
+      for (const distance of [1.29, 4.4, 10.9]) {
+        const hits = [],
+          cues = []
+        const g = new Combat((type, data) => {
+          if (type === 'hit') hits.push([data.a.t, data.a.vesper, data.big, data.rapid])
+          if (type === 'cue') cues.push([g.action.t, ...data])
+        }, 'vesper')
+        g.z = distance
+        g.x = 0
+        const m = g.moves[id]
+        g.press(id)
+        run(g, m.length + 0.52, false, 0, 0, hz)
+        assert.equal(g.action, null)
+        assert.equal(g.hits, count)
+        assert.equal(hits.length, count)
+        assert.equal(g.total, maxHP - g.hp)
+        assert.equal(cues.length, m.cues.length)
+        assert.equal(hits.filter((x) => x[2]).length, id === 'r' ? 1 : 0)
+        assert.equal(hits.filter((x) => x[3]).length, m.rapidUntil ?? 0)
+        hits.forEach(([t, kit], i) => assert(kit && Math.abs(t - m.hit[i]) <= 1 / hz + 0.00001))
+        cues.forEach(([t, ...sound], i) => {
+          const [at, ...expected] = m.cues[i]
+          assert.deepEqual(sound, expected)
+          assert(Math.abs(t - at) <= 1 / hz + 0.00001)
+        })
+        for (const [at, key] of m.notes) {
+          assert(key >= 0 && key < 7)
+          assert(m.cues.some(([time, name]) => time === at && name === 'lyre'))
+        }
+        if (id === 'f') assert(Math.abs(g.distance - Math.max(4.2, distance)) < 0.001)
+      }
+    }
+  })
+}
+test('Vesper combo, queue, four separate cooldowns and common dash', () => {
+  const events = []
+  const g = new Combat((event, data) => {
+    if (event === 'start') events.push(data.id)
+  }, 'vesper')
+  run(g, 1.42, true)
+  assert.deepEqual(events, ['a', 'b', 'c'])
+  run(g, 0.82)
+  g.press('r')
+  run(g, 0.8)
+  g.press('swap')
+  g.press('swap')
+  assert(!g.pendingSwap)
+  g.press('swap')
+  run(g, 5.04)
+  for (const kit of ['tideglass', 'nightbloom', 'skyweaver']) {
+    assert.equal(g.kit, kit)
+    assert.equal(g.cd.r, 0)
+    g.press('swap')
+  }
+  assert(g.vesper && g.cd.r > 0)
+  g.press('dash')
+  g.press('swap')
+  run(g, 0.52)
+  assert(g.tide && g.cd.dash > 0)
 })

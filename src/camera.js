@@ -46,6 +46,9 @@ export function director(camera) {
         t = a?.t || 0,
         attack = a && id !== 'dash'
       clock += dt
+      // The shot between the two hard cuts looks back at the player from
+      // the dummy's position. Omit its mesh only for that reverse angle.
+      this.lyrePortrait = a?.vesper && id === 'r' && !reduced && t >= 0.16 && t < 1.068
       const portrait = camera.aspect < 1.1,
         slider = portrait ? 0.36 : 0.78
       const auto = locked || attack
@@ -81,6 +84,13 @@ export function director(camera) {
         r += spread * 0.84
         fov += spread * 7
       }
+      if (a?.vesper && id !== 'dash') {
+        const span =
+          smooth(0.02, 0.38, t) * (1 - smooth(g.moves[id].cancel - 0.36, g.moves[id].cancel, t))
+        r += span * (id === 'f' ? 1.61 : id === 'e' ? 1.05 : 0.65)
+        fov += span * (id === 'f' ? 5 : 2)
+        offset += span * 0.144
+      }
       if (a?.tide && id !== 'dash') {
         const span =
           smooth(0.012, 0.36, t) * (1 - smooth(g.moves[id].cancel - 0.32, g.moves[id].cancel, t))
@@ -93,7 +103,12 @@ export function director(camera) {
       const steady =
         reduced && id === 'r'
           ? smooth(0.16, 1.15, t) *
-            (1 - smooth(a.tide ? 3.4 : a.sword ? 2.95 : 2.1, a.tide ? 4.8 : a.sword ? 4.41 : 3.68, t))
+            (1 -
+              smooth(
+                a.vesper ? 3.87 : a.tide ? 3.4 : a.sword ? 2.95 : 2.1,
+                a.vesper ? 5.12 : a.tide ? 4.8 : a.sword ? 4.41 : 3.68,
+                t,
+              ))
           : 0
       r = lerp(r, portrait ? 8.5 : 7.5, steady)
       fov = lerp(fov, portrait ? 72 : 60, steady)
@@ -108,6 +123,24 @@ export function director(camera) {
       eye.z += dz * cos(pitch) * (r + 0.87)
       eye.y = Math.max(0.33, eye.y)
       // Keep the channel visible in profile instead of aiming along the jet.
+      if (a?.vesper && (id === 'q' || id === 'f') && !reduced) {
+        const moving = id === 'q'
+        const w = moving
+          ? smooth(0.015, 0.335, t) * (1 - smooth(0.87, 1.21, t))
+          : smooth(0.067, 0.63, t) * (1 - smooth(1.74, 2.188, t))
+        const az = a.dir + Math.PI + (moving ? 0.943 : 0.682) + (moving ? -0.326 : 0.286) * sin(3.42 * t)
+        const mid = Math.min(g.distance * 0.58, 4.46)
+        look.set(x + sin(a.dir) * mid, moving ? 1.487 : 1.894, z + cos(a.dir) * mid)
+        const dist = (portrait ? 9.21 : moving ? 4.67 : 6.88) + Math.max(0, g.distance - 4.2) * 0.676
+        path.set(
+          look.x + sin(az) * dist,
+          moving ? 1.834 + 0.437 * cos(t * 4.22) : 2.38 + 0.605 * cos(t * 3.88),
+          look.z + cos(az) * dist,
+        )
+        eye.lerp(path, w)
+        target.lerp(look, w)
+        fov = lerp(fov, portrait ? 64 : moving ? 47 : 48, w)
+      }
       if (a?.tide && id === 'f' && !reduced) {
         const w = smooth(0.025, 0.55, t) * (1 - smooth(1.61, 2.024, t))
         const az = a.dir + Math.PI + (portrait ? 0.57 : 1.1) + 0.13 * sin(2.8 * t)
@@ -121,11 +154,13 @@ export function director(camera) {
       }
       let roll = 0
       if (id === 'r' && !reduced) {
-        const f = a.tide
-            ? 1 - smooth(3.99, 4.96, t)
-            : a.sword
-              ? 1 - smooth(3.39, 4.48, t)
-              : 1 - smooth(3.0, 3.85, t),
+        const f = a.vesper
+            ? 1 - smooth(4.19, 5.18, t)
+            : a.tide
+              ? 1 - smooth(3.99, 4.96, t)
+              : a.sword
+                ? 1 - smooth(3.39, 4.48, t)
+                : 1 - smooth(3.0, 3.85, t),
           angle = a.dir
         function local(at, side, height, front) {
           at.set(
@@ -138,6 +173,36 @@ export function director(camera) {
           path.copy(eye).lerp(target, 0.25 * smooth(0, 0.16, t))
           look.copy(target)
           look.y += 0.08
+        } else if (a.vesper) {
+          if (t < 1.068) {
+            const u = smooth(0.129, 1.12, t)
+            local(path, -0.471 + 0.874 * u, 1.279 + 0.252 * u, 1.669 + 0.181 * u)
+            local(look, -0.061 + 0.066 * u, 1.237 + 0.091 * u, 0.208)
+            roll = 0.087 - 0.143 * u
+            fov = lerp(45, 39, u) + (portrait ? 22 : 0)
+          } else if (t < 3.056) {
+            const u = smooth(1.03, 3.099, t),
+              lift = smooth(1.314, 2.347, t),
+              d = Math.min(4.36, g.distance)
+            const az = -0.62 + 1.212 * u
+            const dist = 7.44 + lift * 0.87 + (portrait ? 5.44 : 0)
+            local(path, sin(az) * dist, 0.549 + 1.37 * u, d - cos(az) * dist)
+            local(look, 0.35 - 0.52 * u, 1.726 + 1.916 * lift, d + 0.44)
+            fov = (portrait ? 72 : 57) + 3.29 * lift - 6.4 * smooth(2.49, 3.052, t)
+            roll = -0.119 + 0.171 * u
+          } else {
+            const impact = smooth(3.102, 3.526, t),
+              crane = smooth(3.398, 4.84, t)
+            local(
+              path,
+              -3.68 + 5.23 * crane,
+              3.149 + 1.27 * impact + 6.3 * crane,
+              g.distance - 8.39 - 1.794 * impact - (portrait ? 4.66 : 0),
+            )
+            local(look, 0, 4.01 - 2.06 * impact - 1.413 * crane, g.distance)
+            fov = lerp(fov, (portrait ? 73 : 53) + impact * 9, f)
+            roll = 0.112 - 0.202 * crane
+          }
         } else if (a.tide) {
           if (t < 0.925) {
             const u = smooth(0.12, 0.97, t)

@@ -38,13 +38,14 @@ export function pipeline(renderer, scene, effects, camera) {
     center = { value: new T.Vector2() },
     night = { value: 0 },
     eclipse = { value: 0 },
+    dusk = { value: 0 },
     ocean = { value: 0 },
     time = { value: 0 },
     flash = { value: 0 },
     wave = { value: 0 },
     bloom = { value: 1 }
   const copy = screen(
-    `uniform float night,eclipse,ocean,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform float night,eclipse,ocean,dusk,time;uniform sampler2D depthMap; uniform vec2 size;
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -57,6 +58,22 @@ export function pipeline(renderer, scene, effects, camera) {
   col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
   float portrait=smoothstep(1.42,2.6,z);
   col*=mix(vec3(2.55,2.04,1.45),vec3(.62,.44,.86),portrait)*eclipse+(1.-eclipse);
+  if(dusk>.001){
+    float deep=smoothstep(7.,27.,z);
+    vec2 f=v*vec2(size.x/size.y,1.);
+    float veil=sin(f.x*5.+time*.37+1.6*v.y)+.52*sin(11.*f.x-time);
+    float haze=exp(-abs((v.y-.47)*4.6+.53*veil));
+    float stripe=pow(.5+.5*sin(67.*f.x+3.*veil-2.4*v.y),3.);
+    vec3 sky=mix(vec3(.18,.024,.119),vec3(.015,.006,.117),v.y);
+    sky+=vec3(.278,.067,.153)*haze*(.65+.24*stripe);
+    vec2 cell=floor(f*75.);
+    vec2 uv=fract(f*75.)-.5;
+    float noise=fract(sin(dot(cell,vec2(27.173,16.319)))*374.147);
+    float star=step(.968,noise)*(.6+.36*sin(4.*time+noise*327.));
+    sky+=vec3(1.72,.96,.6)*star*exp(-dot(uv,uv)*82.);
+    col=mix(col,col*vec3(.45,.16,.42)+sky,dusk*deep);
+    col*=mix(vec3(1.),mix(vec3(3.25,2.47,1.42),vec3(1.04,.82,1.09),portrait),dusk);
+  }
   if(ocean>.001){
     float farAway=smoothstep(8.,30.,z);
     vec2 f=vec2(1.81*v.x+.42*v.y,v.y);
@@ -68,7 +85,7 @@ export function pipeline(renderer, scene, effects, camera) {
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
   gl_FragColor=vec4(col,1.);}`,
-    { base: { value: opaque.texture }, night, eclipse, ocean, time, depthMap: depth, size },
+    { base: { value: opaque.texture }, night, eclipse, ocean, dusk, time, depthMap: depth, size },
   )
   const down = screen(
     `void main(){vec3 s=safeColor(texture2D(base,v).rgb);float lum=max(max(s.g,s.b),s.r);gl_FragColor=vec4(s*smoothstep(1.05,1.55,lum),1.);}`,
@@ -140,6 +157,23 @@ export function pipeline(renderer, scene, effects, camera) {
       combined.setSize(W, H)
       for (const rt of [a, b, c]) rt.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2))
     },
+    // Compilation alone leaves VAO uploads and the first blend pipeline
+    // creation for combat. Draw one instance per effect into a tiny viewport
+    // with the real depth and HDR attachments while the loading screen is up.
+    primeEffects() {
+      const prior = renderer.getRenderTarget()
+      const view = combined.viewport.clone()
+      try {
+        renderer.setRenderTarget(opaque)
+        renderer.clear()
+        combined.viewport.set(0, 0, 2, 2)
+        renderer.setRenderTarget(combined)
+        renderer.render(effects, camera)
+      } finally {
+        combined.viewport.copy(view)
+        renderer.setRenderTarget(prior)
+      }
+    },
     advance(dt) {
       age += dt
     },
@@ -148,6 +182,8 @@ export function pipeline(renderer, scene, effects, camera) {
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
       if (g.tide) night.value = smooth(0.1, 0.83, t) * (1 - smooth(3.34, 4.78, t))
+      if (g.vesper) night.value = smooth(0.117, 0.69, t) * (1 - smooth(3.692, 5.07, t))
+      dusk.value = g.vesper ? night.value : 0
       ocean.value = g.tide ? night.value : 0
       time.value = g.time
       eclipse.value = g.sword ? night.value : 0

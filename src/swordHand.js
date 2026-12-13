@@ -25,16 +25,29 @@ function makeFingers(nodes) {
           angle = [33.2, 18.7, 20.6][i]
         } else angle = curl[name][i]
         axis.applyQuaternion(bone.rest.clone().invert())
-        digits.push({ bone, axis, a: angle * rad, right: sign === 1, thumb: name === 'Thumb', i })
+        digits.push({ bone, name, axis, a: angle * rad, right: sign === 1, thumb: name === 'Thumb', i })
       }
     }
   }
   const q = new T.Quaternion()
   return (g, amount, flex) => {
     const active = g.action && g.action.id !== 'dash'
-    const air = active && g.tide ? flex : active ? 0.06 : 0.16 + 0.16 * amount
-    for (const { bone, axis, a, right, thumb, i } of digits) {
-      const w = right && g.sword ? 1 : air * (thumb ? 0.43 : 1.21 - i * 0.14)
+    const air = active && (g.tide || g.vesper) ? flex : active ? 0.06 : 0.16 + 0.16 * amount
+    let pluck = 0
+    if (g.vesper && active) {
+      for (const [at] of g.moves[g.action.id].notes) {
+        const age = g.action.t - at
+        pluck = Math.max(pluck, smooth(-0.06, 0.006, age) * (1 - smooth(0.008, 0.094, age)))
+      }
+    }
+    for (const { bone, name, axis, a, right, thumb, i } of digits) {
+      const curl =
+        g.vesper && active && right
+          ? name === 'Index'
+            ? 0.037 + 0.116 * pluck
+            : air + 0.071 + 0.212 * pluck
+          : air
+      const w = right && g.sword ? 1 : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
       bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, a * w))
     }
   }

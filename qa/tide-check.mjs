@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
+const vesper = process.argv.includes('--vesper')
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 const errors = []
 try {
@@ -13,10 +14,12 @@ try {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text().slice(0, 500))
     })
-    await page.goto('http://127.0.0.1:5177/')
+    await page.goto('http://127.0.0.1:5177/?style=' + (vesper ? 'vesper' : 'tideglass'))
     await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
     const stats = await page.evaluate(() => {
       const { hero, pipe, scene, sfx } = qa
+      const vesper = qa.g.vesper,
+        prop = vesper ? hero.vesper : hero.tide
       const stats = { count: 0, collar: 0, fx: 0, cues: [], contacts: 0 }
       const skin = hero.obj.getObjectByProperty('isSkinnedMesh', true)
       const p = hero.obj.position.clone(),
@@ -28,7 +31,7 @@ try {
       const play = sfx.play.bind(sfx)
       sfx.play = function (key, ...args) {
         if (!sfx.buffers[key]) throw Error('Missing ' + key)
-        if (key === 'foam') stats.contacts++
+        if (key === (vesper ? 'snap' : 'foam')) stats.contacts++
         if (!stats.cues.includes(key)) stats.cues.push(key)
         return play(key, ...args)
       }
@@ -50,9 +53,9 @@ try {
           stats.count++
           stats.fx = Math.max(stats.fx, pipe.stats.fx)
           if (
-            !hero.tide.focus.visible ||
+            !prop.focus.visible ||
             hero.blade.sword.parent.visible ||
-            !hero.tide.focus.matrixWorld.elements.every(Number.isFinite)
+            !prop.focus.matrixWorld.elements.every(Number.isFinite)
           )
             throw Error('prop state')
           if (!qa.camera.matrixWorld.elements.every(Number.isFinite)) throw Error('camera')
@@ -65,12 +68,12 @@ try {
     })
     console.log(mobile ? 'touch' : 'desktop', stats)
     assert(stats.collar < 0.0001)
-    assert.equal(stats.contacts, 19)
+    assert.equal(stats.contacts, vesper ? 21 : 19)
     assert(stats.fx <= (mobile ? 20 : 45))
     for (const [tag, id, t] of [
       ['raw', 'r', 2.59],
       ['reduced', 'r', 2.54],
-      ['beam', 'f', 1.08],
+      [vesper ? 'storm' : 'beam', 'f', 1.08],
     ]) {
       await page.evaluate(
         ([tag, id, t]) => {
@@ -82,7 +85,10 @@ try {
         [tag, id, t],
       )
       await page.waitForTimeout(117)
-      await page.screenshot({ path: 'qa/tide-' + tag + (mobile ? '-touch' : '') + '.jpg', quality: 94 })
+      await page.screenshot({
+        path: (vesper ? 'qa/vesper-' : 'qa/tide-') + tag + (mobile ? '-touch' : '') + '.jpg',
+        quality: 94,
+      })
     }
     await page.close()
   }

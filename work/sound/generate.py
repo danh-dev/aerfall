@@ -34,6 +34,17 @@ cues={
 'undertow':(3,'Rising underwater rumbling suction whirlpool full of high pitched bubbling water and reversed ocean surf, enormous growing cinematic tension riser swelling up to a climax and hard stop.'),
 'deluge':(4,'Single massive sudden oceanic impact explosion, enormous cinematic sub bass slam and thunderclap followed by a huge crashing tidal wave of water, deep echoing rumble with a long stereo tail.'),
 'harp':(3,'Short beautiful magical upward harp glissando of crystal glass chimes and tiny water droplets with a sparkling tail. Clean shimmering dream spell shimmer, isolated stereo game cue.'),
+'lyre':(3,'An isolated single nylon string pluck on a classical harp, middle C, one very clear resonant warm note with a crisp finger attack, long natural sustained decay, extremely clean dry studio sample.'),
+'prism':(2,'One delicate high C bright glass celesta bell note struck once, a clean sweet crystalline chime with a short sparkling decay. Isolated clean sample.'),
+'strum':(3,'A single very fast ascending harp arpeggio glissando, shimmering nylon strings cascading upward, sparkling stereo reverb trail. Isolated fantasy game spell effect.'),
+'flutter':(2,'Short sudden burst of fast fluttering silky butterfly wings flapping very close to the ear, crisp delicate dry paper rustling passing across in stereo and fading away.'),
+'whisper':(2,'A single quick magical swoosh, crisp rushing warm air with a pitched swirling fairy dust sparkle tail. Short punchy stereo game sound effect.'),
+'snap':(2,'One crisp short punchy impact of thick amethyst crystal shattering, sharp dry crunch followed by a tiny scattering of glass beads, immediate snappy attack, game sound effect.'),
+'timpani':(3,'One enormous deep taiko drum hit, big wooden mallet smack with a short warm resonant sub bass body, cinematic isolated studio recording.'),
+'halo':(4,'An enormous slow otherworldly spectral resonance swelling up, bowed glass harmonics, distant angelic tones and a deep warm vibrating orchestral drone fading into silence, stereo cinematic fantasy transition sound design.'),
+'reverse':(2,'Quick intense reversed crash cymbal swell with rising pitch, dramatic sucking air crescendo to a hard stop. Cinematic transition sound effect.'),
+'coda':(4,'Massive sudden magical impact, deep cinematic sub bass drop, bright glassy cracking thunder over a giant orchestral drum, lingering shimmering crystalline reverb trail. Single powerful stereo game sound effect.'),
+'glint':(2,'Single short upward fairy magic twinkle, a little sparkling crystalline fleck of light pinging high up with delicate rapidly decaying glittering chimes. Clean stereo fantasy game sound effect.'),
 }
 for i,(name,(length,prompt)) in enumerate(cues.items()):
  out=folder/(name+'.wav')

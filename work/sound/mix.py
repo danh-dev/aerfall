@@ -8,6 +8,10 @@ mix.update(draw=(.116,1.06,.82,.22),silk=(.633,1.10,.87,.09),clang=(.054,.79,.82
 mix.update(rill=(.043,.623,.88,.112),pearl=(0,1.84,.74,.33),foam=(.075,1.02,.89,.156),
            surge=(.56,2.99,.82,.44),carp=(.195,1.81,.79,.22),current=(.016,2.42,.87,.5),
            oracle=(.23,3.68,.72,.69),undertow=(.97,2.06,.89,.042),deluge=(0,3.98,.88,.91),harp=(0,2.64,.61,.48))
+mix.update(lyre=(0,1.21,.74,.22),prism=(0,.93,.63,.21),strum=(0,1.96,.74,.4),
+           flutter=(.074,.88,.8,.18),whisper=(.087,.92,.78,.22),snap=(0,.53,.89,.08),
+           timpani=(0,1.49,.88,.36),halo=(.32,3.98,.74,.72),reverse=(.735,1.46,.82,.023),
+           coda=(0,3.55,.89,.87),glint=(0,.91,.66,.24))
 demo=[]
 for k,(start,end,vol,release) in mix.items():
  if sys.argv[1:] and k not in sys.argv[1:]:continue

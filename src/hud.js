@@ -2,6 +2,8 @@ import { icon } from './icons'
 import { V } from './mesh'
 import { maxHP, clamp } from './combat'
 import './style.css'
+// Reuse the locale formatter so the first damage readout has no setup cost.
+const damageText = new Intl.NumberFormat('en-US').format
 const entries = [
   ['q', 'Slipstream', 'Rush in and cut across the target twice.'],
   ['e', 'Frostbloom', 'Raise a crown of glacial petals.'],
@@ -20,7 +22,18 @@ const tideEntries = [
   ['f', 'Dragonspout', 'Channel a pressurized current and release a final surge.'],
   ['r', 'Ocean of Stars', 'Call the celestial koi from the depths and bring the sea crashing down.'],
 ]
-const titles = { skyweaver: 'Skyweaver', nightbloom: 'Nightbloom', tideglass: 'Tideglass' }
+const vesperEntries = [
+  ['q', 'Triplet', 'Pluck three strings to send a flight of butterflies.'],
+  ['e', 'Bellgarden', 'Sound five crystal bells, then burst them in unison.'],
+  ['f', 'Silkstorm', 'Rise into a spiral of wings and slam the storm shut.'],
+  ['r', 'Midnight Aria', 'Play the twilight refrain and call down the empress of moths.'],
+]
+const titles = {
+  vesper: 'Vesper',
+  skyweaver: 'Skyweaver',
+  nightbloom: 'Nightbloom',
+  tideglass: 'Tideglass',
+}
 const point = new V()
 const $ = (s) => document.querySelector(s)
 function ability(key, title, label) {
@@ -31,7 +44,7 @@ export function makeHUD() {
  <div class="vignette"></div>
  <section class="place"><div>${icon('place')}</div><aside>Cloudspire Terrace<small>Training Grounds</small></aside></section>
  <nav><button id="swap" title="Switch style (V)"><span></span><b></b><kbd>V</kbd></button><button id="audio" aria-label="Mute" title="Audio (M)">${icon('sound')}</button><button id="help" aria-label="Controls" title="Controls (H)">${icon('help')}</button><button id="pause" aria-label="Pause" title="Pause (Esc)">${icon('pause')}</button></nav>
- <div class="target"><div><span>Lv. 80</span> Training Dummy</div><div class="hp"><i></i><b></b></div><em></em></div>
+ <div class="target"><div><span>Lv. 80</span> Training Dummy</div><div class="hp" role="meter" aria-label="Dummy HP" aria-valuemin="0" aria-valuemax="${maxHP}"><i></i><b></b></div><em></em></div>
  <div class="numbers"></div><div class="combo"><b></b> Hits<small></small></div>
  <section class="player"><div class="portrait"><div></div></div>
  <article><div class="name">Liora <span>Lv. 80</span></div>
@@ -63,18 +76,19 @@ export function makeHUD() {
     kit = g.kit
     $('#hud').classList.toggle('blade', g.sword)
     $('#hud').classList.toggle('tide', g.tide)
+    $('#hud').classList.toggle('vesper', g.vesper)
     const title = titles[kit]
-    $('#swap span').innerHTML = icon(g.tide ? 'compass' : g.sword ? 'blade' : 'r')
+    $('#swap span').innerHTML = icon(g.vesper ? 'lyre' : g.tide ? 'compass' : g.sword ? 'blade' : 'r')
     $('#swap b').textContent = title
     const next = 'Switch to ' + titles[g.nextKit]
     $('#swap').setAttribute('aria-label', next)
     $('#swap').title = next + ' (V)'
     $('.menu h1').textContent = title
-    const list = g.tide ? tideEntries : g.sword ? bladeEntries : entries
+    const list = g.vesper ? vesperEntries : g.tide ? tideEntries : g.sword ? bladeEntries : entries
     $('.callout').innerHTML = '<small>LIORA</small>' + list[3][1]
     const rows = document.querySelectorAll('.row')
     list.forEach(([k, n, description], i) => {
-      const art = icon((g.tide ? 't' : g.sword ? 's' : '') + k),
+      const art = icon((g.vesper ? 'v' : g.tide ? 't' : g.sword ? 's' : '') + k),
         el = $('.skill.' + k)
       el.title = n
       el.setAttribute('aria-label', n)
@@ -82,11 +96,14 @@ export function makeHUD() {
       rows[i].innerHTML =
         art + '<kbd>' + k.toUpperCase() + '</kbd><div><b>' + n + '</b><p>' + description + '</p></div>'
     })
-    $('.mobile .attack span').innerHTML = icon(g.tide ? 'compass' : g.sword ? 'blade' : 'attack')
+    $('.mobile .attack span').innerHTML = icon(
+      g.vesper ? 'lyre' : g.tide ? 'compass' : g.sword ? 'blade' : 'attack',
+    )
   }
   let showUntil = 0,
     damage = 0,
-    seen = 0
+    seen = 0,
+    previousHP = -1
   const hp = $('.hp b'),
     delayed = $('.hp i'),
     hint = $('.target em'),
@@ -118,7 +135,7 @@ export function makeHUD() {
     },
     menu(open, g) {
       ui.menu.hidden = !open
-      $('.stats strong').textContent = g.total.toLocaleString('en-US')
+      $('.stats strong').textContent = damageText(g.total)
       $('#hud').classList.toggle('paused', open)
     },
     reset() {
@@ -132,21 +149,25 @@ export function makeHUD() {
       damage += power
       if (!big && a.id !== 'r')
         float(
-          power.toLocaleString('en-US'),
-          a.tide
-            ? '#93fff4'
-            : a.sword
-              ? '#f1c6ff'
-              : a.id === 'e'
-                ? '#95ebff'
-                : a.id === 'f'
-                  ? '#ffca68'
-                  : '#fff2b4',
+          damageText(power),
+          a.vesper
+            ? '#ffcef9'
+            : a.tide
+              ? '#93fff4'
+              : a.sword
+                ? '#f1c6ff'
+                : a.id === 'e'
+                  ? '#95ebff'
+                  : a.id === 'f'
+                    ? '#ffca68'
+                    : '#fff2b4',
           a.id === 'c' || i === 6,
         )
       hits.textContent = g.hits
-      total.textContent = damage.toLocaleString('en-US') + ' DMG'
-      ui.combo.animate([{ scale: 1.25 }, { scale: 1 }], { duration: 245 })
+      total.textContent = damageText(damage) + ' DMG'
+      if (g.hits > 1 && a.id !== 'r') {
+        ui.combo.animate([{ scale: 1.25 }, { scale: 1 }], { duration: 245 })
+      }
     },
     miss(g) {
       showUntil = g.time + 1
@@ -157,7 +178,10 @@ export function makeHUD() {
       $('#swap').classList.toggle('queued', g.pendingSwap)
       const a = g.action,
         t = a?.id === 'r' ? a.t : 0
-      $('#hud').classList.toggle('cinematic', t > 0.02 && t < (g.tide ? 4.24 : g.sword ? 3.9 : 3.36))
+      $('#hud').classList.toggle(
+        'cinematic',
+        t > 0.02 && t < (g.vesper ? 4.48 : g.tide ? 4.24 : g.sword ? 3.9 : 3.36),
+      )
       ui.callout.classList.toggle('visible', t > 0.22 && t < 1.73)
       point.set(0, 2.27, 0).project(camera)
       const on =
@@ -169,7 +193,11 @@ export function makeHUD() {
         'px,' +
         Math.round((-point.y * 0.5 + 0.5) * innerHeight) +
         'px)'
-      delayed.style.width = hp.style.width = (100 * g.hp) / maxHP + '%'
+      if (previousHP !== g.hp) {
+        previousHP = g.hp
+        delayed.style.transform = hp.style.transform = 'scaleX(' + g.hp / maxHP + ')'
+        hp.parentElement.setAttribute('aria-valuenow', String(g.hp))
+      }
       hint.textContent = g.restore
         ? 'Recovering'
         : showUntil > g.time

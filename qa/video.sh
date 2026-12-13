@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 clip=Aerfall.mp4
+if [ "${1:-}" = --vesper ]; then clip=Aerfall-Vesper.mp4; fi
 if [ "${1:-}" = --tide ]; then clip=Aerfall-Tideglass.mp4; fi
 if [ "${1:-}" = --running ]; then clip=Aerfall-Run.mp4; fi
 if [ "${1:-}" = --sword ]; then clip=Aerfall-Nightbloom.mp4; fi

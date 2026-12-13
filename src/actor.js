@@ -1,3 +1,4 @@
+import { makeVesper, vesperPose } from './vesperPose'
 import { makeTideglass, tidePose } from './tidePose'
 import { poses, sampleSword } from './swordPose'
 import { makeSword } from './swordHand'
@@ -199,7 +200,7 @@ function arm(nodes, left, p) {
     i += 3
   }
 }
-export function makeHero(asset, scene, weapon, catalyst) {
+export function makeHero(asset, scene, weapon, catalyst, lyre) {
   const obj = new T.Group(),
     model = asset.scene,
     ctrl = new T.Group()
@@ -231,7 +232,8 @@ export function makeHero(asset, scene, weapon, catalyst) {
     prevHip = nodes.Hips.position.clone()
   const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
   const blade = makeSword(weapon, nodes),
-    tide = makeTideglass(catalyst, obj, nodes)
+    tide = makeTideglass(catalyst, obj, nodes),
+    vesper = makeVesper(lyre, ctrl, nodes)
   const qArm = new T.Quaternion(),
     qFore = new T.Quaternion()
   let lastKit = null
@@ -244,6 +246,7 @@ export function makeHero(asset, scene, weapon, catalyst) {
     obj,
     blade,
     tide,
+    vesper,
     nodes,
     style,
     update(g, dt) {
@@ -257,7 +260,8 @@ export function makeHero(asset, scene, weapon, catalyst) {
         fromHip.copy(prevHip)
       }
       if (g.tide) tidePose(a?.id === 'dash' ? null : a, t, p)
-      if (!g.tide || a?.id === 'dash') evaluate(a, t, p, g.sword)
+      if (g.vesper) vesperPose(a?.id === 'dash' ? null : a, t, p)
+      if ((!g.tide && !g.vesper) || a?.id === 'dash') evaluate(a, t, p, g.sword)
       // Solve in model coordinates before reapplying the player's world transform.
       obj.position.set(0, 0, 0)
       obj.rotation.y = 0
@@ -303,6 +307,7 @@ export function makeHero(asset, scene, weapon, catalyst) {
         nodes.Hips.position.lerp(fromHip, w)
       }
       blade.pose(g, p, runAmount, dt)
+      vesper.pose(g, p, runAmount, dt)
       bones.forEach((b, i) => prev[i].copy(b.quaternion))
       prevHip.copy(nodes.Hips.position)
       obj.position.set(g.x, 0, g.z)
@@ -310,6 +315,7 @@ export function makeHero(asset, scene, weapon, catalyst) {
       ctrl.rotation.y = p[18] * rad
       obj.updateMatrixWorld(true)
       blade.update()
+      vesper.update()
       tide.update(g, dt, p, runAmount)
       scarf(t, dt, g.yaw + p[18] * rad, speed / runSpeed, a)
       style.rim.value =

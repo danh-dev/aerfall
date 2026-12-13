@@ -16,7 +16,7 @@ export class Sound {
     this.output = limiter
     this.mix.connect(limiter).connect(this.ctx.destination)
     this.ready = Promise.all(
-      'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp'
+      'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint'
         .split(' ')
         .map(async (k) => {
           const response = await fetch(resource('./sfx/' + k + '.wav'))
@@ -39,7 +39,7 @@ export class Sound {
     src.playbackRate.value = rate
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
-    if ((k === 'silk' || k === 'rill' || k === 'surge') && pan)
+    if ((k === 'whisper' || k === 'flutter' || k === 'silk' || k === 'rill' || k === 'surge') && pan)
       p.pan.linearRampToValueAtTime(-pan, ctx.currentTime + (k === 'surge' ? 0.83 : 0.22) / rate)
     if (loop) this.windLevel = gain.gain
     gain.gain.value = vol
@@ -61,6 +61,22 @@ export class Sound {
     this.windLevel.setTargetAtTime(on ? 0.024 : 0.21, now, on ? 0.16 : 0.57)
   }
   // Drive contact layers from confirmed hits, so a miss only plays the air cue.
+  vesperHit({ a, i, big, rapid }) {
+    const id = a.id
+    const side = i % 2 ? 0.37 : -0.37
+    const full = big || id === 'c' || (id === 'f' && i === 4) || (id === 'e' && i === 5)
+    const tone =
+      id === 'e'
+        ? [0.5, 0.667, 0.7937, 0.891, 1, 1.334][i]
+        : id === 'q'
+          ? [0.56, 0.749, 1.122][i]
+          : [0.667, 0.794, 1, 1.335, 0.5][i]
+    this.play('snap', rapid ? 0.32 : full ? 0.69 : 0.48, full ? 0.71 : 1.02 + i * 0.093, side * 0.64)
+    this.play('prism', id === 'e' ? 0.33 : 0.145, tone * 0.973, side)
+    if (!rapid) this.play('timpani', big ? 0.98 : full ? 0.78 : 0.52, full ? 0.82 : 1.37 - 0.08 * i)
+    if (id === 'r' || full) this.play('burst', big ? 0.66 : 0.32, big ? 0.84 : 1.44, -side)
+    if (full) this.play('glint', 0.29, big ? 0.664 : 1.26, -side)
+  }
   tideHit({ a, i, big, rapid }) {
     const side = i % 2 ? 0.31 : -0.31,
       id = a.id
