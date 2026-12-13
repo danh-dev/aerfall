@@ -1,0 +1,192 @@
+import { icon } from './icons'
+import { V } from './mesh'
+import { maxHP, clamp } from './combat'
+import './style.css'
+const entries = [
+  ['q', 'Slipstream', 'Rush in and cut across the target twice.'],
+  ['e', 'Frostbloom', 'Raise a crown of glacial petals.'],
+  ['f', 'Sunshower', 'Rain seven blazing plumes on the target.'],
+  ['r', 'Heavenfall', 'Unfurl solar wings and dive into a double eruption.'],
+]
+const bladeEntries = [
+  ['q', 'Rift Waltz', 'Close the gap and carve two intersecting crescents.'],
+  ['e', 'Astral Court', 'Call down six astral swords and seal the formation.'],
+  ['f', 'Lotus Spiral', 'Spin skyward and split open a giant lotus.'],
+  ['r', 'Eclipse Requiem', 'Cross the eclipse with two cuts and summon Nightbloom.'],
+]
+const tideEntries = [
+  ['q', 'Twin Tides', 'Send two spirit koi racing along crossing paths.'],
+  ['e', 'Breakwater', 'Fold two waves inward, then raise a towering spring.'],
+  ['f', 'Dragonspout', 'Channel a pressurized current and release a final surge.'],
+  ['r', 'Ocean of Stars', 'Call the celestial koi from the depths and bring the sea crashing down.'],
+]
+const titles = { skyweaver: 'Skyweaver', nightbloom: 'Nightbloom', tideglass: 'Tideglass' }
+const point = new V()
+const $ = (s) => document.querySelector(s)
+function ability(key, title, label) {
+  return `<button class="skill ${key}" data-move="${key}" aria-label="${title}" title="${title}"><span>${icon(key)}</span><i></i><strong></strong><kbd>${label}</kbd></button>`
+}
+export function makeHUD() {
+  $('#hud').innerHTML = `
+ <div class="vignette"></div>
+ <section class="place"><div>${icon('place')}</div><aside>Cloudspire Terrace<small>Training Grounds</small></aside></section>
+ <nav><button id="swap" title="Switch style (V)"><span></span><b></b><kbd>V</kbd></button><button id="audio" aria-label="Mute" title="Audio (M)">${icon('sound')}</button><button id="help" aria-label="Controls" title="Controls (H)">${icon('help')}</button><button id="pause" aria-label="Pause" title="Pause (Esc)">${icon('pause')}</button></nav>
+ <div class="target"><div><span>Lv. 80</span> Training Dummy</div><div class="hp"><i></i><b></b></div><em></em></div>
+ <div class="numbers"></div><div class="combo"><b></b> Hits<small></small></div>
+ <section class="player"><div class="portrait"><div></div></div>
+ <article><div class="name">Liora <span>Lv. 80</span></div>
+ <div class="health"><i></i></div><div class="charge"></div><div class="points">18,640 <span>/ 18,640</span></div></article></section>
+ <div class="abilities">${entries.map(([k, n]) => ability(k, n, k.toUpperCase())).join('')}</div>
+ <div class="hints"><kbd>WASD</kbd> Move <kbd class="mouse"></kbd> Attack <kbd>Space</kbd> Dash <kbd class="mouse right"></kbd> Orbit</div>
+ <div class="mobile">${ability('dash', 'Dash', '')}${ability('attack', 'Attack', '')}<div class="stick"><b></b></div></div>
+ <div class="bar top"></div><div class="bar bottom"></div>
+ <div class="callout"><small>LIORA</small>Heavenfall</div>
+ <div class="menu" hidden><div class="panel">
+  <div class="rule">${icon('star')}</div><h1>Training Grounds</h1>
+  <div class="stats">Total damage <strong></strong></div>
+  ${entries.map(([k, n, desc]) => `<div class="row">${icon(k)}<kbd>${k.toUpperCase()}</kbd><div><b>${n}</b><p>${desc}</p></div></div>`).join('')}
+  <div class="reference">WASD · Move &nbsp; / &nbsp; Hold left click · Combo &nbsp; / &nbsp; Space · Dash<br>Drag right click · Orbit &nbsp; / &nbsp; Scroll · Zoom &nbsp; / &nbsp; Tab · Lock on &nbsp; / &nbsp; V · Switch style</div>
+  <label><input id="motion" type="checkbox"> Reduce camera motion</label>
+  <div class="choices"><button id="reset">Reset training</button><button id="resume">Resume</button></div>
+ </div></div>`
+  const ui = Object.fromEntries(
+    ['target', 'numbers', 'combo', 'menu', 'callout', 'hints', 'charge'].map((n) => [n, $('.' + n)]),
+  )
+  const skills = Array.from(document.querySelectorAll('.skill')).map((el) => [
+    el.dataset.move,
+    el,
+    el.querySelector('strong'),
+  ])
+  let kit
+  function style(g) {
+    if (kit === g.kit) return
+    kit = g.kit
+    $('#hud').classList.toggle('blade', g.sword)
+    $('#hud').classList.toggle('tide', g.tide)
+    const title = titles[kit]
+    $('#swap span').innerHTML = icon(g.tide ? 'compass' : g.sword ? 'blade' : 'r')
+    $('#swap b').textContent = title
+    const next = 'Switch to ' + titles[g.nextKit]
+    $('#swap').setAttribute('aria-label', next)
+    $('#swap').title = next + ' (V)'
+    $('.menu h1').textContent = title
+    const list = g.tide ? tideEntries : g.sword ? bladeEntries : entries
+    $('.callout').innerHTML = '<small>LIORA</small>' + list[3][1]
+    const rows = document.querySelectorAll('.row')
+    list.forEach(([k, n, description], i) => {
+      const art = icon((g.tide ? 't' : g.sword ? 's' : '') + k),
+        el = $('.skill.' + k)
+      el.title = n
+      el.setAttribute('aria-label', n)
+      el.querySelector('span').innerHTML = art
+      rows[i].innerHTML =
+        art + '<kbd>' + k.toUpperCase() + '</kbd><div><b>' + n + '</b><p>' + description + '</p></div>'
+    })
+    $('.mobile .attack span').innerHTML = icon(g.tide ? 'compass' : g.sword ? 'blade' : 'attack')
+  }
+  let showUntil = 0,
+    damage = 0,
+    seen = 0
+  const hp = $('.hp b'),
+    delayed = $('.hp i'),
+    hint = $('.target em'),
+    hits = $('.combo b'),
+    total = $('.combo small')
+  function float(text, color, big = false) {
+    let el = document.createElement('span')
+    const j = seen++ % 4
+    el.style.cssText =
+      'color:' +
+      color +
+      ';left:' +
+      Math.round((point.x * 0.5 + 0.5) * innerWidth + (j % 2 === 1 ? -1 : 1) * (33 + j * 16)) +
+      'px;top:' +
+      Math.round((-point.y * 0.5 + 0.5) * innerHeight + 83 + (j % 3) * 24) +
+      'px'
+    if (big) el.className = 'crit'
+    el.textContent = text
+    ui.numbers.appendChild(el)
+    el.addEventListener('animationend', () => el.remove())
+  }
+  return {
+    mute(m) {
+      $('#audio').innerHTML = icon(m ? 'mute' : 'sound')
+      $('#audio').setAttribute('aria-label', m ? 'Unmute' : 'Mute')
+    },
+    hideHints() {
+      ui.hints.classList.add('gone')
+    },
+    menu(open, g) {
+      ui.menu.hidden = !open
+      $('.stats strong').textContent = g.total.toLocaleString('en-US')
+      $('#hud').classList.toggle('paused', open)
+    },
+    reset() {
+      ui.numbers.replaceChildren()
+      showUntil = 0
+      damage = 0
+      seen = 0
+    },
+    hit({ a, power, big, i }, g) {
+      if (g.hits === 1) damage = 0
+      damage += power
+      if (!big && a.id !== 'r')
+        float(
+          power.toLocaleString('en-US'),
+          a.tide
+            ? '#93fff4'
+            : a.sword
+              ? '#f1c6ff'
+              : a.id === 'e'
+                ? '#95ebff'
+                : a.id === 'f'
+                  ? '#ffca68'
+                  : '#fff2b4',
+          a.id === 'c' || i === 6,
+        )
+      hits.textContent = g.hits
+      total.textContent = damage.toLocaleString('en-US') + ' DMG'
+      ui.combo.animate([{ scale: 1.25 }, { scale: 1 }], { duration: 245 })
+    },
+    miss(g) {
+      showUntil = g.time + 1
+    },
+    update(g, camera, locked) {
+      style(g)
+      const moves = g.moves
+      $('#swap').classList.toggle('queued', g.pendingSwap)
+      const a = g.action,
+        t = a?.id === 'r' ? a.t : 0
+      $('#hud').classList.toggle('cinematic', t > 0.02 && t < (g.tide ? 4.24 : g.sword ? 3.9 : 3.36))
+      ui.callout.classList.toggle('visible', t > 0.22 && t < 1.73)
+      point.set(0, 2.27, 0).project(camera)
+      const on =
+        point.z < 1 && point.z > 0 && Math.abs(point.x) < 0.9 && point.y > -0.85 && point.y < 0.935
+      ui.target.style.visibility = on ? 'visible' : 'hidden'
+      ui.target.style.transform =
+        'translate(-50%,-100%) translate(' +
+        Math.round((point.x * 0.5 + 0.5) * innerWidth) +
+        'px,' +
+        Math.round((-point.y * 0.5 + 0.5) * innerHeight) +
+        'px)'
+      delayed.style.width = hp.style.width = (100 * g.hp) / maxHP + '%'
+      hint.textContent = g.restore
+        ? 'Recovering'
+        : showUntil > g.time
+          ? 'Out of range'
+          : locked
+            ? '◆ Locked'
+            : ''
+      ui.combo.classList.toggle('visible', g.hits > 1)
+      ui.charge.style.transform = 'scaleX(' + clamp(1 - g.cd.r / moves.r.cool) + ')'
+      for (let [key, el, time] of skills) {
+        let cd = g.cd[key] || 0
+        el.classList.toggle('cool', cd > 0.01)
+        el.classList.toggle('used', a?.id === key)
+        time.textContent =
+          cd > 0.01 ? (cd < 1 ? (Math.ceil(cd * 10) / 10).toFixed(1) : Math.ceil(cd)) : ''
+        if (cd) el.style.setProperty('--remain', (360 * cd) / moves[key].cool + 'deg')
+      }
+    },
+  }
+}

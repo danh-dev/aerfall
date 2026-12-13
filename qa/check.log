@@ -1,0 +1,32 @@
+cos is not defined ReferenceError: cos is not defined
+    at glove (http://127.0.0.1:5177/src/swordPose.js?t=1797186372848:45:39)
+    at makeSword (http://127.0.0.1:5177/src/swordPose.js?t=1797186372848:53:37)
+    at makeHero (http://127.0.0.1:5177/src/actor.js?t=1797186372850:225:15)
+    at http://127.0.0.1:5177/src/main.js?t=1797186372856:41:14
+{
+  g: {
+    sword: true,
+    emit: undefined,
+    x: -1.64,
+    z: 4.1,
+    vz: 0,
+    vx: 0,
+    yaw: 2.761086276477428,
+    hp: 40000,
+    restore: 0,
+    lastHit: 0,
+    total: 0,
+    hits: 0,
+    chain: 0,
+    stop: 0,
+    time: 0,
+    gait: { phase: 0, speed: 0, idle: 0 },
+    action: null,
+    next: null,
+    kits: [ [Object], [Object] ],
+    pendingSwap: false,
+    moveDir: null
+  },
+  stats: { calls: 46, tris: 672440, fx: 0, hdr: true },
+  renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)'
+}

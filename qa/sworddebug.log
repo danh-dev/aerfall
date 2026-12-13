@@ -1,0 +1,27 @@
+{
+  g: {
+    sword: true,
+    emit: undefined,
+    x: -1.64,
+    z: 4.1,
+    vz: 0,
+    vx: 0,
+    yaw: 2.761086276477428,
+    hp: 40000,
+    restore: 0,
+    lastHit: 0,
+    total: 0,
+    hits: 0,
+    chain: 0,
+    stop: 0,
+    time: 0.266674,
+    gait: { phase: 0, speed: 0, idle: 0.266674 },
+    action: null,
+    next: null,
+    kits: [ [Object], [Object] ],
+    pendingSwap: false,
+    moveDir: null
+  },
+  stats: { calls: 46, tris: 672440, fx: 0, hdr: true },
+  renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)'
+}

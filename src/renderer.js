@@ -1,0 +1,183 @@
+import * as T from 'three'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { V } from './mesh'
+import { smooth } from './combat'
+
+const vert = 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'
+function screen(src, uniforms) {
+  return new FullScreenQuad(
+    new T.ShaderMaterial({
+      vertexShader: vert,
+      fragmentShader:
+        `varying vec2 v;uniform sampler2D base;
+      // Avoid spreading a non-finite HDR sample over the bloom kernel.
+      vec3 safeColor(vec3 c){
+        return clamp(mix(c,vec3(0.),isnan(c)),vec3(0.),vec3(18.));
+      }\n` + src,
+      depthTest: false,
+      depthWrite: false,
+      uniforms,
+    }),
+  )
+}
+export function pipeline(renderer, scene, effects, camera) {
+  const half = renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType
+  const target = (opt = {}) => new T.WebGLRenderTarget(2, 2, { type: half, depthBuffer: false, ...opt })
+  const touch = matchMedia('(pointer: coarse)').matches
+  const opaque = target({
+    depthBuffer: true,
+    depthTexture: new T.DepthTexture(2, 2, T.UnsignedIntType),
+    samples: touch ? 0 : 2,
+  })
+  const combined = target(),
+    a = target(),
+    b = target(),
+    c = target()
+  const depth = { value: opaque.depthTexture },
+    size = { value: new T.Vector2() },
+    center = { value: new T.Vector2() },
+    night = { value: 0 },
+    eclipse = { value: 0 },
+    ocean = { value: 0 },
+    time = { value: 0 },
+    flash = { value: 0 },
+    wave = { value: 0 },
+    bloom = { value: 1 }
+  const copy = screen(
+    `uniform float night,eclipse,ocean,time;uniform sampler2D depthMap; uniform vec2 size;
+ float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
+ void main(){
+  vec3 col=safeColor(texture2D(base,v).rgb);
+  float dark=night*smoothstep(.0,.57,distance(v,vec2(.5,.45)));
+  vec2 px=1.06/size;
+  float z=zAt(v);
+  float adjacent=min(min(zAt(v+vec2(px.x,0.)),zAt(v-vec2(px.x,0.))),min(zAt(v+vec2(0.,px.y)),zAt(v-vec2(0.,px.y))));
+  float ink=smoothstep(.038,.17,(z-adjacent)/max(.1,adjacent))*(1.-smoothstep(6.,13.,adjacent));
+  col=mix(col,vec3(.037,.024,.063),ink*.57);
+  col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
+  float portrait=smoothstep(1.42,2.6,z);
+  col*=mix(vec3(2.55,2.04,1.45),vec3(.62,.44,.86),portrait)*eclipse+(1.-eclipse);
+  if(ocean>.001){
+    float farAway=smoothstep(8.,30.,z);
+    vec2 f=vec2(1.81*v.x+.42*v.y,v.y);
+    float shafts=.5+.5*sin(f.x*23.+time+.8*sin(46.*f.x-time*.8));
+    float gleam=pow(max(.001,.5+.5*sin(f.x*54.-time*.8+1.4*sin(21.*f.x))),5.);
+    vec3 abyss=mix(vec3(.002,.016,.084),vec3(.009,.28,.41),v.y*v.y);
+    abyss+=vec3(.04,.32,.28)*(gleam*.29+.43*shafts)*v.y;
+    col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
+    col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
+  }
+  gl_FragColor=vec4(col,1.);}`,
+    { base: { value: opaque.texture }, night, eclipse, ocean, time, depthMap: depth, size },
+  )
+  const down = screen(
+    `void main(){vec3 s=safeColor(texture2D(base,v).rgb);float lum=max(max(s.g,s.b),s.r);gl_FragColor=vec4(s*smoothstep(1.05,1.55,lum),1.);}`,
+    { base: { value: combined.texture } },
+  )
+  const blur = (tex, x, y) =>
+    screen(
+      `uniform vec2 size;void main(){
+   vec2 d=vec2(${x.toFixed(2)},${y.toFixed(2)})/size;
+   vec3 col=texture2D(base,v).rgb*.227;
+   col+=(texture2D(base,v+1.3846*d).rgb+texture2D(base,v-1.3846*d).rgb)*.3162;
+   col+=(texture2D(base,v+3.2307*d).rgb+texture2D(base,v-3.2307*d).rgb)*.07027;
+   gl_FragColor=vec4(col,1.);
+ }`,
+      { base: { value: tex }, size },
+    )
+  const bx = blur(a.texture, 6, 0),
+    by = blur(b.texture, 0, 6)
+  const grade = screen(
+    `uniform sampler2D soft;uniform float flash,wave,bloom;uniform vec2 center,size;
+ void main(){
+  vec2 diff=v-center;
+  float d=length(diff*vec2(size.x/size.y,1.));
+  float w=max(0.,1.-abs(d-wave*.99)*8.)*(1.-wave)*step(.002,wave);
+  vec2 p=v-diff*w*.068;
+  vec3 col=texture2D(base,p).rgb;
+  if(w>.001){col.r=texture2D(base,p-diff*w*.027).r;col.b=texture2D(base,p+diff*w*.023).b;}
+  col=safeColor(col)+safeColor(texture2D(soft,p).rgb)*.34*bloom;
+  col*=1.035-.43*dot(v-.5,v-.5);
+  col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.10);
+  col+=flash*vec3(.62,.48,.32)+w*vec3(.14,.08,.03);
+  col=max(vec3(0.),col);
+  vec3 over=max(vec3(0.),col-.77);
+  col=min(col,vec3(.77))+.23*(1.-exp(-over*4.34));
+  gl_FragColor=vec4(col,1.);
+  #include <colorspace_fragment>
+ }`,
+    { base: { value: combined.texture }, soft: { value: c.texture }, size, flash, wave, center, bloom },
+  )
+  renderer.autoClear = false
+  renderer.info.autoReset = false
+  let age = 1,
+    strength = 0,
+    reduced = false,
+    stats = { calls: 0, tris: 0 }
+  let view = new V()
+  const pipe = {
+    depth,
+    size,
+    stats,
+    bloom,
+    reduce(val) {
+      reduced = val
+    },
+    impact(force) {
+      age = 0
+      strength = force
+    },
+    resize() {
+      let w = innerWidth,
+        h = innerHeight,
+        ratio = Math.min(devicePixelRatio, 1.65, Math.sqrt((touch ? 1200000 : 2600000) / (w * h)))
+      renderer.setPixelRatio(ratio)
+      renderer.setSize(w, h)
+      const W = renderer.domElement.width,
+        H = renderer.domElement.height
+      size.value.set(W, H)
+      opaque.setSize(W, H)
+      combined.setSize(W, H)
+      for (const rt of [a, b, c]) rt.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2))
+    },
+    advance(dt) {
+      age += dt
+    },
+    draw(dt, g) {
+      renderer.info.reset()
+      const t = g.action?.id === 'r' ? g.action.t : 0
+      night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
+      if (g.tide) night.value = smooth(0.1, 0.83, t) * (1 - smooth(3.34, 4.78, t))
+      ocean.value = g.tide ? night.value : 0
+      time.value = g.time
+      eclipse.value = g.sword ? night.value : 0
+      flash.value = strength * (1 - smooth(0, 0.085, age)) * (reduced ? 0.026 : 0.2)
+      wave.value = age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
+      view.set(0, 1, 0).project(camera)
+      center.value.set(0.5 + 0.5 * view.x, 0.5 + 0.5 * view.y)
+      renderer.setRenderTarget(opaque)
+      renderer.clear()
+      renderer.render(scene, camera)
+      renderer.setRenderTarget(combined)
+      copy.render(renderer)
+      const before = renderer.info.render.calls
+      renderer.render(effects, camera)
+      stats.fx = renderer.info.render.calls - before
+      if (bloom.value) {
+        renderer.setRenderTarget(a)
+        down.render(renderer)
+        renderer.setRenderTarget(b)
+        bx.render(renderer)
+        renderer.setRenderTarget(c)
+        by.render(renderer)
+      }
+      renderer.setRenderTarget(null)
+      grade.render(renderer)
+      stats.calls = renderer.info.render.calls
+      stats.tris = renderer.info.render.triangles
+      stats.hdr = half === T.HalfFloatType
+    },
+  }
+  pipe.resize()
+  return pipe
+}

@@ -1,0 +1,156 @@
+import { resource } from './files'
+export class Sound {
+  constructor() {
+    this.muted = false
+    this.buffers = {}
+    this.active = new Set()
+    this.ctx = new AudioContext()
+    this.mix = this.ctx.createGain()
+    this.mix.gain.value = 0.72
+    const limiter = this.ctx.createDynamicsCompressor()
+    limiter.threshold.value = -12
+    limiter.knee.value = 8
+    limiter.ratio.value = 5
+    limiter.attack.value = 0.002
+    limiter.release.value = 0.19
+    this.output = limiter
+    this.mix.connect(limiter).connect(this.ctx.destination)
+    this.ready = Promise.all(
+      'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp'
+        .split(' ')
+        .map(async (k) => {
+          const response = await fetch(resource('./sfx/' + k + '.wav'))
+          this.buffers[k] = await this.ctx.decodeAudioData(await response.arrayBuffer())
+        }),
+    )
+  }
+  unlock() {
+    if (this.ctx.state !== 'running') this.ctx.resume()
+    if (!this.ambience) this.ambience = this.play('wind', 0.21, 1, 0, true)
+  }
+  play(k, vol = 1, rate = 1, pan = 0, loop = false) {
+    const ctx = this.ctx
+    if (!this.buffers[k]) return
+    let src = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      p = ctx.createStereoPanner()
+    src.buffer = this.buffers[k]
+    src.loop = loop
+    src.playbackRate.value = rate
+    p.pan.value = pan
+    // Follow the leading edge across the stereo image during a moving cut.
+    if ((k === 'silk' || k === 'rill' || k === 'surge') && pan)
+      p.pan.linearRampToValueAtTime(-pan, ctx.currentTime + (k === 'surge' ? 0.83 : 0.22) / rate)
+    if (loop) this.windLevel = gain.gain
+    gain.gain.value = vol
+    src.connect(gain).connect(p).connect(this.mix)
+    src.start()
+    if (!loop) this.active.add(src)
+    src.onended = () => {
+      this.active.delete(src)
+      src.disconnect()
+      gain.disconnect()
+      p.disconnect()
+    }
+    return src
+  }
+  focus(on) {
+    if (!this.windLevel) return
+    const now = this.ctx.currentTime
+    this.windLevel.cancelScheduledValues(now)
+    this.windLevel.setTargetAtTime(on ? 0.024 : 0.21, now, on ? 0.16 : 0.57)
+  }
+  // Drive contact layers from confirmed hits, so a miss only plays the air cue.
+  tideHit({ a, i, big, rapid }) {
+    const side = i % 2 ? 0.31 : -0.31,
+      id = a.id
+    if (rapid) {
+      this.play('foam', 0.38, 1.64 - i * 0.076, side)
+      this.play('pearl', 0.23, [1, 1.1225, 1.26, 1.498, 1.68, 1.888, 2][i], -side)
+      return
+    }
+    const heavy = big || id === 'c' || id === 'f' || (id === 'e' && i === 2)
+    this.play('foam', 0.8, heavy ? 0.72 : id === 'b' ? 1.39 : 1.18 - 0.13 * i, side * 0.4)
+    this.play('strike', heavy ? 0.7 : 0.49, heavy ? 0.73 : 1.12 - 0.15 * i)
+    if (heavy || id === 'r') {
+      this.play('burst', big ? 0.57 : 0.36, big ? 0.87 : 1.25, -side * 0.36)
+      this.play('current', big ? 0.72 : 0.41, big ? 0.65 : 1.24)
+    } else this.play('pearl', 0.24, id === 'q' ? 1.26 + i * 0.43 : 1.62 + i * 0.17, -side)
+  }
+  swordHit({ a, i, rapid, big }, chain) {
+    const side = i % 2 ? -0.43 : 0.43
+    if (a.id === 'e') {
+      if (rapid) {
+        const rate = [1, 1.1225, 1.2599, 1.4983, 1.6818, 2][i]
+        this.play('clang', 0.37, rate, side)
+        this.play('draw', 0.21, rate * 1.26, -side)
+        this.play('strike', 0.19, 1.19, 0)
+      } else {
+        this.play('burst', 0.58, 1.41)
+        this.play('clang', 0.36, 0.74)
+      }
+    } else if (a.id === 'f') {
+      if (rapid) {
+        this.play('arc', 0.34, 1.32 + i * 0.17, -side)
+        this.play('strike', 0.44, 1.09 - i * 0.09, side)
+      } else {
+        this.play('crash', 0.71, 0.84)
+        this.play('plume', 0.34, 1.62)
+      }
+    } else if (a.id === 'r') {
+      if (big) {
+        this.play('crash', 0.82, 0.64)
+        this.play('burst', 0.52, 0.89, 0.13)
+      } else {
+        this.play('clang', 0.39, i ? 1.4 : 1.06, side)
+        this.play('chime', 0.16, i ? 1.49 : 1.16, -side)
+      }
+    } else if (a.id === 'q') {
+      this.play('crash', i ? 0.72 : 0.49, i ? 0.77 : 1.23, side)
+      this.play('clang', 0.36, i ? 0.81 : 1.24, -side)
+      this.play('arc', 0.38, i ? 1.19 : 1.46, side * 0.4)
+    } else {
+      this.play('strike', 0.45, 0.93 + 0.1 * Math.cos(chain * 2), 0.12)
+      this.play('clang', 0.34, 0.89 + 0.14 * Math.sin(chain), -0.14)
+      this.play(
+        'crash',
+        a.id === 'c' ? 0.73 : 0.46,
+        a.id === 'c' ? 0.75 : 0.99 + 0.085 * Math.sin(chain * 2),
+        0.1,
+      )
+    }
+  }
+  // Keep the initial crack unfiltered and give the short resonant tail its own envelope.
+  thud(force) {
+    const { ctx } = this
+    const src = ctx.createBufferSource(),
+      eq = ctx.createBiquadFilter(),
+      env = ctx.createGain()
+    eq.type = 'lowpass'
+    eq.frequency.value = 240
+    eq.Q.value = 0.65
+    src.buffer = this.buffers.fall
+    src.playbackRate.value = 0.91
+    const now = ctx.currentTime
+    env.gain.setValueAtTime(0.001, now)
+    env.gain.exponentialRampToValueAtTime(force, now + 0.012)
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.35)
+    src.connect(eq).connect(env).connect(this.mix)
+    this.active.add(src)
+    src.onended = () => {
+      this.active.delete(src)
+      src.disconnect()
+      eq.disconnect()
+      env.disconnect()
+    }
+    src.start(now, 0.36, 0.36)
+  }
+  toggle() {
+    this.muted = !this.muted
+    this.mix.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.02)
+  }
+  reset() {
+    this.focus(false)
+    for (const src of this.active) src.stop()
+  }
+}

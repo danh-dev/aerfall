@@ -1,0 +1,18 @@
+
+> aerfall@1.0.0 playtest
+> node qa/live.mjs
+
+q [ 2, 37792, 2208, 'running', 4.415835141850294 ]
+e [ 5, 34367, 5633, 'running', 4.415835141850294 ]
+f [ 13, 28983, 11017, 'running', 4.83 ]
+r [ 16, 11376, 28624, 'running', 2.6799999999999993 ]
+idle 198 fps 60.0 p95/ms 16.8 max 16.800000000000182 calls 47 tris 680461 fx 2
+a 26 fps 60.0 p95/ms 16.8 max 16.800000000000182 calls 48 tris 708109 fx 3
+b 29 fps 60.0 p95/ms 16.7 max 16.700000000000273 calls 49 tris 714445 fx 4
+c 61 fps 60.0 p95/ms 16.7 max 16.800000000000182 calls 51 tris 725005 fx 6
+dash 27 fps 60.0 p95/ms 16.7 max 16.800000000000182 calls 48 tris 673297 fx 3
+q 83 fps 60.0 p95/ms 16.7 max 16.800000000000182 calls 55 tris 814927 fx 6
+e 124 fps 60.0 p95/ms 16.7 max 16.800000000000182 calls 55 tris 766701 fx 10
+f 144 fps 60.0 p95/ms 16.7 max 16.80000000000109 calls 56 tris 778137 fx 16
+r 310 fps 60.0 p95/ms 16.8 max 16.80000000000109 calls 60 tris 869398 fx 13
+errors []

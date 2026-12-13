@@ -1,0 +1,147 @@
+import fs from 'node:fs'
+import { chromium } from 'playwright'
+const b = await chromium.launch({
+  channel: 'chrome',
+  args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'],
+})
+const dir = 'work/record'
+fs.mkdirSync(dir, { recursive: true })
+try {
+  const page = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
+  page.on('pageerror', (e) => console.error(e))
+  const tide = process.argv.includes('--tide')
+  await page.goto('http://127.0.0.1:5177/' + (tide ? '' : '?style=nightbloom'))
+  await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
+  const session = await page.context().newCDPSession(page),
+    frames = []
+  session.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+    session.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
+    const name = frames.length + '.jpg'
+    frames.push({ ts: metadata.timestamp, name })
+    fs.writeFileSync(dir + '/' + name, Buffer.from(data, 'base64'))
+  })
+  const wait = (t) => page.waitForTimeout(t),
+    key = (k) => page.keyboard.press(k)
+  const blade = process.argv.includes('--sword')
+  if (!tide && !blade && !process.argv.includes('--running')) await key('v')
+  await page.evaluate(async () => {
+    const sfx = qa.sfx
+    await sfx.ctx.resume()
+    sfx.unlock()
+    const out = sfx.ctx.createMediaStreamDestination()
+    sfx.output.connect(out)
+    const chunks = [],
+      rec = new MediaRecorder(out.stream, {
+        mimeType: 'audio/webm;codecs=opus',
+        audioBitsPerSecond: 192000,
+      })
+    window.finish = () =>
+      new Promise((r) => {
+        rec.onstop = async () => {
+          const file = new FileReader()
+          file.onload = () => r(file.result.split(',')[1])
+          file.readAsDataURL(new Blob(chunks))
+        }
+        rec.stop()
+      })
+    rec.ondataavailable = (e) => chunks.push(e.data)
+    rec.start()
+    window.begin = Date.now() / 1000
+  })
+  await session.send('Page.startScreencast', {
+    format: 'jpeg',
+    quality: 91,
+    maxWidth: 1280,
+    maxHeight: 720,
+    everyNthFrame: 1,
+  })
+  if (process.argv.includes('--running')) {
+    await wait(380)
+    await page.keyboard.down('d')
+    await wait(1900)
+    await page.keyboard.up('d')
+    await wait(490)
+    await page.keyboard.down('a')
+    await wait(2770)
+    await page.keyboard.up('a')
+    await wait(450)
+    await page.keyboard.down('w')
+    await wait(1840)
+    await page.keyboard.up('w')
+    await wait(530)
+  } else {
+    if (blade) {
+      await wait(620)
+      await key('v')
+      await wait(605)
+      await key('v')
+      await wait(605)
+      await key('v')
+      await wait(880)
+    } else await wait(1150)
+    await page.keyboard.down('w')
+    await wait(tide ? 214 : 300)
+    await page.keyboard.up('w')
+    await page.mouse.move(605, 397)
+    await page.mouse.down()
+    await wait(blade ? 1390 : 1280)
+    await page.mouse.up()
+    const done = () => page.waitForFunction(() => !qa.g.action)
+    await done()
+    await page.keyboard.down(tide ? 'a' : 's')
+    await wait(150)
+    await key('Space')
+    await wait(270)
+    await page.keyboard.up(tide ? 'a' : 's')
+    await done()
+    await wait(160)
+    for (let k of ['q', 'e', 'f', 'r']) {
+      await key(k)
+      await wait(100)
+      await done()
+      await wait(k === 'r' ? 1800 : tide ? 525 : blade ? 520 : 250)
+      if (blade && k === 'q') {
+        await page.keyboard.down('s')
+        await wait(407)
+        await page.keyboard.up('s')
+        await wait(245)
+      }
+    }
+  }
+  await session.send('Page.stopScreencast')
+  const { begin, total, context } = await page.evaluate(() => ({
+    begin: window.begin,
+    total: qa.g.total,
+    context: qa.sfx.ctx.currentTime,
+  }))
+  const sound = await page.evaluate(() => window.finish())
+  fs.writeFileSync(dir + '/audio.webm', Buffer.from(sound, 'base64'))
+  const duration = frames.at(-1).ts - frames[0].ts
+  fs.writeFileSync(
+    dir + '/list.txt',
+    frames
+      .map(
+        ({ name, ts }, i) =>
+          "file '" +
+          name +
+          "'\noption framerate 60\nduration " +
+          Math.max(0.001, (frames[i + 1]?.ts || ts + 0.02) - ts).toFixed(6),
+      )
+      .join('\n'),
+  )
+  fs.writeFileSync(dir + '/offset.txt', String(Math.max(0, frames[0].ts - begin)))
+  console.log(
+    'frames',
+    frames.length,
+    'duration',
+    duration,
+    'fps',
+    frames.length / duration,
+    'audio offset',
+    frames[0].ts - begin,
+    'total damage',
+    total,
+  )
+} finally {
+  await b.close()
+}

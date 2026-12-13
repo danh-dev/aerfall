@@ -1,0 +1,286 @@
+import { tideMoves } from './tideglass.js'
+import { swordMoves } from './nightbloom.js'
+import { Gait, runSpeed } from './gait.js'
+export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
+export const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a))
+  return t * t * (3 - 2 * t)
+}
+export const lerp = (a, b, t) => a + (b - a) * t
+export const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t
+export const moves = {
+  a: {
+    length: 0.48,
+    hit: [0.19],
+    power: 284,
+    reach: 3.1,
+    move: [0.08, 0.21, 1.6],
+    cancel: 0.31,
+    cues: [[0.08, 'cut', 0.66, 1.16]],
+  },
+  b: {
+    length: 0.54,
+    hit: [0.23],
+    power: 372,
+    reach: 3.3,
+    move: [0.09, 0.24, 1.35],
+    cancel: 0.35,
+    cues: [[0.09, 'cut', 0.69, 0.9]],
+  },
+  c: {
+    length: 0.79,
+    hit: [0.39],
+    power: 648,
+    reach: 3.7,
+    move: [0.18, 0.4, 1.6],
+    cancel: 0.59,
+    cues: [
+      [0.025, 'arc', 0.32, 1.12],
+      [0.25, 'air', 0.7, 1],
+      [0.32, 'cut', 0.66, 0.76],
+    ],
+  },
+  dash: {
+    length: 0.46,
+    hit: [],
+    cool: 0.65,
+    move: [0.025, 0.385, 3.25],
+    cancel: 0.26,
+    cues: [[0, 'air', 0.7, 1.12]],
+  },
+  q: {
+    name: 'Slipstream',
+    length: 0.95,
+    hit: [0.31, 0.55],
+    power: 871,
+    reach: 4,
+    move: [0.145, 0.32, 8.5],
+    cancel: 0.76,
+    cool: 3,
+    cues: [
+      [0, 'arc', 0.45, 1.28],
+      [0.105, 'air', 0.7, 0.82],
+      [0.22, 'cut', 0.8, 1.06],
+      [0.43, 'cut', 0.78, 0.77],
+    ],
+  },
+  e: {
+    name: 'Frostbloom',
+    length: 1.33,
+    hit: [0.53, 0.78],
+    power: 1230,
+    reach: 13,
+    cool: 5,
+    cancel: 1.07,
+    cues: [
+      [0, 'chime', 0.32, 1.3],
+      [0.27, 'arc', 0.36, 1.48],
+      [0.45, 'burst', 0.88, 1.18],
+      [0.74, 'burst', 0.48, 0.88],
+    ],
+  },
+  f: {
+    name: 'Sunshower',
+    length: 1.86,
+    hit: [0.615, 0.74, 0.865, 0.99, 1.115, 1.24, 1.48],
+    power: 448,
+    reach: 14,
+    cool: 6,
+    cancel: 1.68,
+    cues: [
+      [0, 'plume', 0.35, 1.45],
+      [0.1, 'peal', 0.38, 1.7],
+      [0.24, 'arc', 0.42, 1],
+      [1.39, 'burst', 0.68, 0.8],
+    ],
+  },
+  r: {
+    name: 'Heavenfall',
+    length: 3.85,
+    hit: [2.31, 2.74],
+    power: 4830,
+    reach: 18,
+    move: [0.69, 1.53, 11],
+    cool: 12,
+    cancel: 3.85,
+    cues: [
+      [0, 'peal', 0.5, 0.91],
+      [0.02, 'charge', 0.64, 0.96],
+      [0.68, 'plume', 0.33, 0.72],
+      [1.02, 'chime', 0.35, 1.25],
+      [1.85, 'arc', 0.55, 0.73],
+      [2.21, 'burst', 0.86, 0.78],
+      [2.31, 'fall', 1, 0.87],
+      [2.64, 'burst', 0.55, 1.2],
+      [2.78, 'peal', 0.49, 1.36],
+    ],
+  },
+}
+swordMoves.dash = tideMoves.dash = moves.dash
+export const kits = ['skyweaver', 'nightbloom', 'tideglass']
+const moveSets = [moves, swordMoves, tideMoves]
+export const maxHP = 40000
+export class Combat {
+  constructor(emit, kit = 'skyweaver') {
+    this.kit = kit
+    this.emit = emit
+    this.x = -1.64
+    this.z = 4.1
+    this.vx = this.vz = 0
+    this.yaw = Math.atan2(-this.x, -this.z)
+    this.hp = maxHP
+    this.time = this.stop = this.chain = this.hits = this.total = this.lastHit = this.restore = 0
+    this.gait = new Gait()
+    this.action = null
+    this.next = null
+    this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
+    this.pendingSwap = false
+  }
+  get sword() {
+    return this.kit === 'nightbloom'
+  }
+  get tide() {
+    return this.kit === 'tideglass'
+  }
+  get nextKit() {
+    return kits[(kits.indexOf(this.kit) + kits.length - 1) % kits.length]
+  }
+  get cd() {
+    return this.kits[kits.indexOf(this.kit)]
+  }
+  get moves() {
+    return moveSets[kits.indexOf(this.kit)]
+  }
+  switchKit() {
+    if (this.action) {
+      this.pendingSwap = !this.pendingSwap
+      this.next = null
+      return
+    }
+    this.kit = this.nextKit
+    this.chain = 0
+    this.pendingSwap = false
+    this.emit('swap', this.kit)
+  }
+  get distance() {
+    return Math.hypot(this.x, this.z)
+  }
+  press(key) {
+    if (key === 'swap') return this.switchKit()
+    if (this.pendingSwap || this.cd[key] > 0) return
+    if (this.action && this.action.t < this.moves[this.action.id].cancel) {
+      if (this.action.id !== 'r') this.next = { key, expires: this.time + 0.36 }
+      return
+    }
+    this.next = null
+    let id = key === 'attack' ? ['a', 'b', 'c'][this.time < this.chainUntil ? this.chain : 0] : key
+    let move = this.moves[id]
+    if (!move) return
+    if (move.cool) this.cd[id] = move.cool
+    if (id === 'dash') for (const kit of this.kits) kit.dash = move.cool
+    let dir = id === 'dash' ? (this.moveDir ?? this.yaw) : Math.atan2(-this.x, -this.z)
+    if (key === 'attack') {
+      this.chain = ('abc'.indexOf(id) + 1) % 3
+      this.chainUntil = this.time + move.length + 0.42
+    } else this.chain = 0
+    this.action = {
+      id,
+      sword: this.sword,
+      tide: this.tide,
+      t: 0,
+      dir,
+      from: this.yaw,
+      x: this.x,
+      z: this.z,
+      travel: move.retreat
+        ? Math.min(0, this.distance - move.retreat)
+        : id === 'dash'
+          ? move.move[2]
+          : Math.min(move.move?.[2] || 0, Math.max(0, this.distance - (id === 'r' ? 2.68 : 1.46))),
+    }
+    this.emit('start', this.action)
+  }
+  tick(dt, dx, dz, auto) {
+    let lost = Math.min(this.stop, dt)
+    this.stop -= lost
+    dt -= lost
+    if (!dt) return 0
+    this.time += dt
+    for (const kit of this.kits) for (const k in kit) kit[k] = Math.max(0, kit[k] - dt)
+    if (this.restore && this.time >= this.restore) {
+      this.hp = maxHP
+      this.restore = 0
+      this.emit('reset')
+    }
+    if (this.time - this.lastHit > 3) this.hits = 0
+    const moving = Math.hypot(dx, dz) > 0.01
+    this.moveDir = moving ? Math.atan2(dx, dz) : null
+    if (this.next && this.time > this.next.expires) this.next = null
+    if (!this.action || this.action.t >= this.moves[this.action.id].cancel) {
+      if (this.next) this.press(this.next.key)
+      else if (auto) this.press('attack')
+    }
+    const a = this.action
+    const startX = this.x,
+      startZ = this.z
+    if (a) {
+      const m = this.moves[a.id],
+        before = a.t
+      a.t += dt
+      this.vx = this.vz = 0
+      this.yaw = turn(a.from, a.dir, smooth(0, a.id === 'dash' ? 0.055 : 0.125, a.t))
+      if (m.move) {
+        const [start, end] = m.move
+        const dist = a.travel * (smooth(start, end, a.t) - smooth(start, end, before))
+        this.x += Math.sin(a.dir) * dist
+        this.z += Math.cos(a.dir) * dist
+      }
+      for (const [mark, ...cue] of m.cues)
+        if ((before < mark || before === 0) && a.t >= mark) this.emit('cue', cue)
+      m.hit.forEach((mark, i) => {
+        if (before >= mark || a.t < mark) return
+        if (this.distance > m.reach || this.restore) {
+          this.emit('miss', a)
+          return
+        }
+        const big = a.id === 'r' && (!(a.sword || a.tide) || i === 2),
+          rapid = a.tide
+            ? a.id === 'f' && i < 7
+            : a.sword
+              ? (a.id === 'e' && i < 6) || (a.id === 'f' && i < 3)
+              : a.id === 'f' && i < 6
+        const power = Math.round(
+          m.power *
+            (m.mult?.[i] ?? (i === 6 ? 2.25 : big && i === 0 ? 1.6 : 1)) *
+            (1 + 0.015 * Math.min(12, this.hits)),
+        )
+        this.hp = Math.max(0, this.hp - power)
+        this.hits++
+        this.total += power
+        this.lastHit = this.time
+        this.stop = rapid ? 0.013 : big ? 0.092 : a.id === 'a' || a.id === 'b' ? 0.043 : 0.063
+        if (this.hp === 0) this.restore = this.time + 1.6
+        this.emit('hit', { a, i, power, rapid, big })
+      })
+      if (a.t >= m.length) {
+        this.action = null
+        this.emit('end', a)
+        if (this.pendingSwap) this.switchKit()
+      }
+    } else {
+      const d = 1 - Math.exp(-dt * (moving ? 14 : 20))
+      this.vx = lerp(this.vx, dx * runSpeed, d)
+      this.vz = lerp(this.vz, dz * runSpeed, d)
+      if (moving) this.yaw = turn(this.yaw, this.moveDir, 1 - Math.exp(-dt * 18))
+      this.x += this.vx * dt
+      this.z += this.vz * dt
+    }
+    let r = this.distance,
+      s = clamp(r, 1.29, 10.9) / Math.max(0.00001, r)
+    this.x *= s
+    this.z *= s
+    const travel = a ? 0 : Math.hypot(this.x - startX, this.z - startZ)
+    this.gait.advance(travel, dt, moving, this.emit)
+    return dt
+  }
+}

@@ -1,0 +1,175 @@
+import * as T from 'three'
+import { V, paint, sin, cos } from './mesh'
+import { smooth, lerp, clamp } from './combat'
+import { poses } from './swordPose'
+const rad = Math.PI / 180
+const curl = {
+  Index: [34, 26, 40],
+  Middle: [55, 26, 59],
+  Ring: [40, 27, 85],
+  Pinky: [59, 30, 73],
+}
+// Convert rotations about the mesh bind axes to each Meshy joint's own frame.
+function makeFingers(nodes) {
+  const digits = []
+  for (const side of ['Right', 'Left']) {
+    const sign = side === 'Right' ? 1 : -1
+    for (const name of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) {
+      for (let i = 0; i < 3; i++) {
+        const bone = nodes[side + 'Hand' + name + (i + 1)]
+        const axis = new V(0, 0, sign)
+        let angle
+        if (name === 'Thumb') {
+          const phi = [17.3, 39.94, 98][i] * rad
+          axis.set(0, -sign * sin(phi), sign * cos(phi))
+          angle = [33.2, 18.7, 20.6][i]
+        } else angle = curl[name][i]
+        axis.applyQuaternion(bone.rest.clone().invert())
+        digits.push({ bone, axis, a: angle * rad, right: sign === 1, thumb: name === 'Thumb', i })
+      }
+    }
+  }
+  const q = new T.Quaternion()
+  return (g, amount, flex) => {
+    const active = g.action && g.action.id !== 'dash'
+    const air = active && g.tide ? flex : active ? 0.06 : 0.16 + 0.16 * amount
+    for (const { bone, axis, a, right, thumb, i } of digits) {
+      const w = right && g.sword ? 1 : air * (thumb ? 0.43 : 1.21 - i * 0.14)
+      bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, a * w))
+    }
+  }
+}
+
+export function makeSword(asset, nodes) {
+  const grip = nodes.RightHand,
+    lower = nodes.RightForeArm,
+    digits = makeFingers(nodes)
+  const sword = asset.scene.getObjectByProperty('isMesh', true)
+  const geo = sword.geometry
+  geo.translate(0, 0.308, 0)
+  geo.scale(1.23, 1.54, 1.4)
+  // Narrow only the leather section to suit the animated glove.
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const w = smooth(0.09, 0.152, Math.abs(pos.getY(i)))
+    pos.setX(i, pos.getX(i) * lerp(0.74, 1, w))
+    pos.setZ(i, pos.getZ(i) * lerp(0.68, 1, w))
+  }
+  geo.computeBoundingSphere()
+  const style = paint(sword, 1.46)
+  const socket = new T.Group()
+  socket.name = 'NightbloomSocket'
+  socket.scale.setScalar(100)
+  const bindInverse = grip.rest.clone().invert()
+  const center = new V(-0.64554, 1.35836, -0.016).sub(grip.getWorldPosition(new V()))
+  socket.position.copy(center).multiplyScalar(100).applyQuaternion(bindInverse)
+  const slant = 16.43 * rad
+  const basis = new T.Quaternion().setFromRotationMatrix(
+    new T.Matrix4().makeBasis(
+      new V(-cos(slant), 0, -sin(slant)),
+      new V(-sin(slant), 0, cos(slant)),
+      new V(0, 1, 0),
+    ),
+  )
+  socket.quaternion.copy(bindInverse).multiply(basis)
+  const inv = basis.clone().invert()
+  grip.add(socket)
+  socket.add(sword)
+  sword.rotation.set(0, 0.14, 0)
+  sword.name = 'Nightbloom'
+  sword.castShadow = true
+  sword.frustumCulled = false
+  const tip = new V(),
+    heel = new V(),
+    point = new V(),
+    face = new V()
+  const spin = new T.Euler(),
+    longitudinal = new V(0, 1, 0)
+  const frame = new T.Quaternion(),
+    q = new T.Quaternion(),
+    local = new T.Quaternion(),
+    wanted = new V(),
+    last = new V(),
+    from = new V()
+  const armDir = new V(),
+    handDir = new V()
+  const forearmQ = new T.Quaternion(),
+    elbow = new V()
+  let lastAction,
+    ready = false,
+    blend = 0,
+    blendTime = 0,
+    wide = false
+  return {
+    sword,
+    tip,
+    heel,
+    point,
+    face,
+    center,
+    pose(g, p, amount, dt) {
+      socket.visible = g.sword
+      digits(g, amount, p[28])
+      if (!g.sword) {
+        ready = false
+        return
+      }
+      const a = g.action
+      const stride = sin(g.gait.phase * 2 * Math.PI)
+      const az = rad * lerp(p[21], -64 + stride * 4, amount)
+      const el = rad * lerp(p[22], -22 + stride * 4.6, amount)
+      const roll = rad * lerp(p[23], 94 - 6 * stride, amount)
+      // The world pose is authored for the palm. The mesh never rotates inside it.
+      wanted.set(az, el, roll)
+      if (!ready) {
+        last.copy(wanted)
+        blend = 0
+        ready = true
+        lastAction = a
+      }
+      if (lastAction !== a) {
+        // Fade the initial pose difference, preserving the authored acceleration
+        // when two adjacent poses already match. Late restarts take a longer arc.
+        const start = (poses[a?.id] ?? poses.idle)[0][1]
+        from.set(start[21], start[22], start[23]).multiplyScalar(-rad).add(last)
+        wide = from.lengthSq() > 1
+        if (wide) from.copy(last)
+        lastAction = a
+        blend = blendTime = wide && a?.id === 'b' ? 0.136 : 0.089
+      }
+      if (blend > 0) {
+        blend = Math.max(0, blend - dt)
+        const weight = smooth(0, blendTime, blend)
+        if (wide) wanted.lerp(from, weight)
+        else wanted.addScaledVector(from, weight)
+      }
+      if (dt > 0) last.lerp(wanted, 1 - Math.exp(-dt * 72))
+      frame
+        .setFromEuler(spin.set(Math.PI / 2 - last.y, last.x, 0, 'YXZ'))
+        .multiply(q.setFromAxisAngle(longitudinal, -last.z))
+        .multiply(inv)
+      // Transport the animated glove's frame along the forearm, distributing
+      // rotation between the elbow and wrist without a singular cross product.
+      lower.getWorldPosition(elbow)
+      grip.getWorldPosition(point)
+      armDir.subVectors(point, elbow).normalize()
+      handDir.set(-1, 0, 0).applyQuaternion(frame)
+      const angle = Math.acos(clamp(handDir.dot(armDir), -1, 1))
+      const bend = 0.53 * Math.tanh(angle * 1.58)
+      q.identity().slerp(local.setFromUnitVectors(handDir, armDir), bend / Math.max(angle, 1e-6))
+      forearmQ.copy(q).multiply(frame).multiply(lower.rest)
+      lower.quaternion.copy(lower.parent.getWorldQuaternion(local).invert()).multiply(forearmQ)
+      grip.quaternion.copy(local.copy(forearmQ).invert()).multiply(frame).multiply(grip.rest)
+      style.rim.value = a?.id === 'r' ? 1.35 : 0.23
+      style.flash.value =
+        a?.id === 'r' ? 0.44 * smooth(0.51, 1.35, a.t) * (1 - smooth(2.84, 3.66, a.t)) : 0
+    },
+    update() {
+      if (!socket.visible) return
+      sword.getWorldPosition(point)
+      heel.set(0, 0.14, 0).applyMatrix4(sword.matrixWorld)
+      tip.set(0, 1.207, 0).applyMatrix4(sword.matrixWorld)
+      face.set(0, 0, 1).transformDirection(sword.matrixWorld)
+    },
+  }
+}

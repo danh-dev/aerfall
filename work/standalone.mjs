@@ -1,0 +1,43 @@
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { extname, basename } from 'node:path'
+const mime = {
+  '.glb': 'model/gltf-binary',
+  '.wav': 'audio/wav',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+}
+const load = (p) => readFileSync('dist/' + p, 'utf8')
+let html = load('index.html'),
+  files = {}
+const app = load(html.match(/<script type="module" crossorigin src="([^"]+)"/)[1])
+const sheet = load(html.match(/<link rel="stylesheet" crossorigin href="([^"]+)"/)[1])
+const inline = sheet.replace(/url\(([^)]+)\)/g, (match, path) => {
+  const name = basename(path.replace(/["']/g, ''))
+  return (
+    'url(data:' + mime[extname(name)] + ';base64,' + readFileSync('dist/assets/' + name, 'base64') + ')'
+  )
+})
+for (const dir of ['assets', 'sfx'])
+  for (const name of readdirSync('dist/' + dir)) {
+    const type = mime[extname(name)]
+    if (!['model/gltf-binary', 'audio/wav', 'image/jpeg'].includes(type)) continue
+    const path = './' + dir + '/' + name
+    files[path] = { type, base64: readFileSync('dist/' + path, 'base64') }
+  }
+html = html
+  .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, '')
+  .replace(/<link rel="stylesheet" crossorigin href="[^"]+">/, () => '<style>' + inline + '</style>')
+  .replace(
+    '</body>',
+    () =>
+      '<script>window.AERFALL_ASSETS=' +
+      JSON.stringify(files) +
+      '</script><script type="module">' +
+      app.replaceAll('</script', '<\\/script') +
+      '</script></body>',
+  )
+const license = load('LICENSES.txt').replaceAll('--', '–')
+writeFileSync('Aerfall.html', html + '\n<!--\n' + license + '\n-->\n')
+console.log('Wrote Aerfall.html with', Object.keys(files).length, 'embedded resources')

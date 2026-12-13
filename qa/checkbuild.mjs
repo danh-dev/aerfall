@@ -1,0 +1,82 @@
+import { chromium } from 'playwright'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
+const errors = []
+try {
+  for (const touch of [false, true]) {
+    const page = await browser.newPage({
+      viewport: touch ? { width: 844, height: 390 } : { width: 1440, height: 810 },
+      hasTouch: touch,
+      isMobile: touch,
+    })
+    const label = touch ? 'touch' : 'offline'
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text().slice(0, 720))
+    })
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('requestfailed', (r) => errors.push(r.url().slice(0, 100)))
+    await page.context().setOffline(true)
+    const capture = (name) => page.screenshot({ path: 'qa/' + label + name + '.jpg', quality: 93 })
+    await page.goto(pathToFileURL('Aerfall.html').href)
+    await page.waitForSelector('#load', { state: 'detached', timeout: 9500 })
+    assert.equal(await page.evaluate(() => Object.keys(window.AERFALL_ASSETS).length), 0)
+    await capture('')
+    assert.equal(await page.getAttribute('.skill.q', 'aria-label'), 'Twin Tides')
+    if (touch) {
+      const cdp = await page.context().newCDPSession(page)
+      const stick = await page.locator('.stick').boundingBox()
+      const x = stick.x + stick.width / 2,
+        y = stick.y + stick.height * 0.16
+      for (const type of ['touchStart', 'touchMove', 'touchEnd']) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+        })
+        await page.waitForTimeout(115)
+      }
+      await page.tap('.skill.q')
+    } else await page.keyboard.press('q')
+    await page.waitForTimeout(700)
+    const health = () => page.locator('.hp b').evaluate((el) => parseFloat(el.style.width))
+    const afterTide = await health()
+    console.log(label, 'dummy health after Twin Tides', afterTide)
+    assert.ok(afterTide < 100)
+    await page.waitForTimeout(640)
+    await page.locator('.skill.r').click()
+    await page.waitForSelector('#hud.cinematic')
+    await page.waitForTimeout(2620)
+    await capture('-r')
+    await page.waitForSelector('#hud.cinematic', { state: 'detached' })
+    assert.ok((await health()) < afterTide, 'Ocean of Stars should deal additional damage')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.menu:visible')
+    await page.click('#reset')
+    await page.waitForTimeout(380)
+    assert.equal(await page.locator('.hp b').evaluate((el) => el.style.width), '100%')
+    const swap = () => (touch ? page.tap('#swap') : page.keyboard.press('v'))
+    await swap()
+    await page.waitForSelector('#hud.blade')
+    assert.equal(await page.getAttribute('.skill.q', 'aria-label'), 'Rift Waltz')
+    if (touch) await page.tap('.skill.q')
+    else await page.keyboard.press('q')
+    await page.waitForTimeout(780)
+    const afterSword = await health()
+    assert.ok(afterSword < 100)
+    await swap()
+    await page.waitForSelector('#hud:not(.blade):not(.tide)')
+    assert.equal(await page.getAttribute('.skill.q', 'aria-label'), 'Slipstream')
+    if (touch) await page.tap('.skill.q')
+    else await page.keyboard.press('q')
+    await page.waitForTimeout(735)
+    assert.ok((await health()) < afterSword, 'Slipstream should deal additional damage')
+    await swap()
+    await page.waitForSelector('#hud.tide', { timeout: 3000 })
+    assert.equal(await page.getAttribute('.skill.q', 'aria-label'), 'Twin Tides')
+    await page.close()
+  }
+} finally {
+  await browser.close()
+  console.log({ errors })
+  assert.equal(errors.length, 0)
+}

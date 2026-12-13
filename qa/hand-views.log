@@ -1,0 +1,18 @@
+{
+  RightHand: [ 14, 57, 0, 103 ],
+  RightHandPinky1: [ 28, 50, 0, 44 ],
+  RightHandPinky2: [ 30, 44, 0, 16 ],
+  RightHandPinky3: [ 16, 36, 0, 68 ],
+  RightHandRing3: [ 16, 37, 0, 45 ],
+  RightHandRing1: [ 27, 51, 0, 16 ],
+  RightHandMiddle1: [ 19, 48, 0, 32 ],
+  RightHandIndex1: [ 16, 41, 0, 16 ],
+  RightHandThumb1: [ 42, 54, 0, 11 ],
+  RightHandRing2: [ 27, 42, 0, 14 ],
+  RightHandIndex2: [ 17, 35, 0, 15 ],
+  RightHandIndex3: [ 15, 35, 0, 43 ],
+  RightHandMiddle3: [ 15, 37, 0, 133 ],
+  RightHandMiddle2: [ 19, 39, 0, 24 ],
+  RightHandThumb3: [ 18, 37, 0, 58 ],
+  RightHandThumb2: [ 18, 42, 0, 30 ]
+}
